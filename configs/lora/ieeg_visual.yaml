@@ -1,0 +1,7 @@
+# The adapter for configs/data/ieeg_visual.yaml.
+# It also adapts the layer that turns iEEG patches into tokens.
+rank: 8
+alpha: 16.0
+dropout: 0.1
+target_modules: [wq, wk, wv, wo, patch_projection]
+use_rslora: false
