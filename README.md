@@ -4,23 +4,25 @@ Mechanistic interpretability of LoRA-adapted brain foundation models, implemente
 
 ## Status
 
-Phase 3 — TensorFlow encoder port complete; data pipeline (Phase 4) next.
+Phase 4 — data pipeline complete; LoRA layers (Phase 5) next.
 
 | Phase | Status |
 |---|---|
 | 1. Bootstrap | Done |
 | 2. Repository scaffold | Done |
 | 3. Encoder port | Done |
-| 4. Data pipeline | Next |
-| 5–11 | Not started |
+| 4. Data pipeline | Done |
+| 5. LoRA layers | Next |
+| 6–11 | Not started |
 
 ## What it does
 
 - Runs the Universal Brain XTiny encoder natively in TensorFlow, for EEG, MEG, iEEG, fNIRS and fMRI. Its outputs match the PyTorch reference to within 1e-4 on CPU and GPU. See [docs/architecture.md](docs/architecture.md).
+- Turns five public OpenNeuro datasets (EEG, MEG, iEEG and fNIRS) into tensors for the encoder, with a DVC pipeline. See [docs/data.md](docs/data.md).
 
 Planned:
 
-- Train LoRA adapters on public brain recordings from OpenNeuro.
+- Train a LoRA adapter for each of these datasets.
 - Compare the encoder's representations before and after adaptation, using CKA, Procrustes analysis and probing.
 - Provide the analyses through an API and serve the adapted models.
 
@@ -35,9 +37,10 @@ lorascope/
 │   ├── lora/                 LoRA rank, alpha and target configs
 │   ├── data/                 dataset and preprocessing configs
 │   └── probe/                mechanistic probe configs
-├── data/                     datasets (not committed)
+├── data/                     datasets (not committed; tracked by DVC)
 ├── docs/
 │   ├── architecture.md
+│   ├── data.md
 │   └── phase-log.md
 ├── scripts/
 │   └── reference/            weight dump, fixtures and ONNX export (ref-torch)
@@ -55,6 +58,7 @@ lorascope/
 ├── tests/
 │   ├── __init__.py
 │   ├── conftest.py
+│   ├── data_tools.py
 │   ├── parity_tools.py
 │   ├── unit/
 │   ├── integration/
@@ -65,6 +69,8 @@ lorascope/
 ├── .python-version
 ├── LICENSE
 ├── Makefile
+├── dvc.lock                  hashes of all data files
+├── dvc.yaml                  stages of the data pipeline
 ├── pyproject.toml
 └── README.md
 ```
@@ -101,6 +107,8 @@ The tests look for the converted weights in `~/refs/weights/universal-brain-xtin
 | `make test` | Runs all tests, and skips those whose weights or GPU are missing |
 | `make test-gpu` | Runs the tests that need a GPU, and fails without one |
 | `make parity` | Compares the encoder with the PyTorch reference and prints a table; fails without the weights |
+| `make data-all` | Downloads and processes all datasets, where out of date |
+| `make data-check` | Validates the data manifest and every tensor file |
 | `make clean` | Removes caches and build files |
 | `make env-info` | Prints tool versions and GPU details |
 
@@ -109,8 +117,9 @@ The tests look for the converted weights in `~/refs/weights/universal-brain-xtin
 - **LoRAscope's own code:** MIT. See [LICENSE](LICENSE).
 - **The reference repository, [universal-brain](https://github.com/facebookresearch/universal-brain):** its code is MIT.
 - **The reference model weights that LoRAscope uses:** CC BY-NC 4.0, for non-commercial use only.
+- **The datasets that LoRAscope uses:** CC0. See [docs/data.md](docs/data.md#licences).
 
-LoRAscope does **not** redistribute the weights. It loads them from a local path (`~/refs/weights/`) or from your Hugging Face cache.
+LoRAscope does **not** redistribute the weights or the datasets. It loads the weights from a local path (`~/refs/weights/`) or from your Hugging Face cache.
 
 ## Roadmap
 
@@ -128,4 +137,4 @@ LoRAscope does **not** redistribute the weights. It loads them from a local path
 | 10 | Continuous integration | `ci/workflows` |
 | 11 | To be defined | To be defined |
 
-Branch names from Phase 4 onward are provisional.
+Branch names from Phase 5 onward are provisional.

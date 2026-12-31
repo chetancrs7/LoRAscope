@@ -3,7 +3,8 @@
 LoRAscope loads the released weights of a brain foundation model into a TensorFlow encoder.
 Later phases will attach LoRA adapters to its attention layers, train them on public
 recordings, and compare the network's internal representations before and after adaptation.
-Each stage has its own package under `src/lorascope/`. So far only the encoder exists.
+Each stage has its own package under `src/lorascope/`. So far the encoder and the data
+pipeline exist.
 
 ## Encoder
 
@@ -57,7 +58,7 @@ zero.
 ### Expected inputs
 
 The encoder does not filter or scale signals. These are the reference's conventions, from its
-README. The data pipeline must follow them:
+README. The data pipeline follows them, except where [data.md](data.md) says otherwise:
 
 | Modality | Filters | Scaling | Window | Position |
 |---|---|---|--:|---|
@@ -180,9 +181,29 @@ The manual port reached parity, so the planned fallbacks (onnx2tf, then ONNX Run
 not needed. ONNX exports of the reference exist in `~/refs/onnx/`, with their settings in
 `EXPORT.md`. They match PyTorch within 1e-5, but nothing in LoRAscope uses them.
 
+## Data pipeline
+
+`lorascope.data` turns public OpenNeuro recordings into `.npz` files whose arrays `inputs` and
+`channel_positions` are the encoder's inputs. There are five conditions: two EEG, one MEG, one
+iEEG and one fNIRS. DVC runs the stages in `dvc.yaml` and records the hash of every result.
+
+```text
+download → preprocess → split → tensorize → manifest
+```
+
+| File | Contents |
+|---|---|
+| `config.py` | the settings of a condition, checked when they are read |
+| `loader.py` | downloads a dataset and lists its recordings |
+| `preprocess.py` | filters, sensor positions and windows, for each modality |
+| `split.py` | assigns whole people to training, validation or test |
+| `tensorize.py` | cuts the windows and writes the tensor files |
+| `manifest.py` | describes and validates `data/manifest.json` |
+
+[data.md](data.md) has the conditions, licences, limitations and instructions.
+
 ## TODO
 
-- [ ] Data: recording format, preprocessing order and windowing (Phase 4)
 - [ ] LoRA: layer design (Phase 5)
 - [ ] Training: loop, experiment tracking and where adapters are saved (Phase 6)
 - [ ] Probes: which layers are compared, and how (Phase 7)

@@ -64,3 +64,57 @@ Notes for later phases:
   checksum test now rejects the current versions. The versions from 2026-12-01 are still on
   the server and pass it. They are already in place on this machine.
 - **ONNX exports:** the files in `~/refs/onnx/` have fixed input shapes.
+
+## Phase 4: data pipeline (2026-12-31)
+
+Branch: `feat/data-pipeline`
+
+Created:
+
+- `src/lorascope/data/`: download, preprocessing, splits, tensors and the manifest
+- `configs/data/`: the settings of five conditions
+- `dvc.yaml` and `dvc.lock`: 5 stages, 4 of them once per condition, so 21 in total
+- Tests of shapes, leakage, determinism and the manifest, and of the encoder on every
+  condition
+- `docs/data.md`
+
+| Condition | Dataset | People | Windows | Raw | Processed |
+|---|---|--:|--:|--:|--:|
+| `eeg_oddball` | ds003061 1.1.2 | 5 | 11,137 | 948 MB | 526 MB |
+| `eeg_rest_pd` | ds002778 1.0.5 | 5 | 241 | 124 MB | 46 MB |
+| `fnirs_walking` | ds008544 1.0.0 | 5 | 496 | 425 MB | 56 MB |
+| `ieeg_visual` | ds004194 3.0.0 | 5 | 648 | 424 MB | 121 MB |
+| `meg_motor_skill` | ds006502 1.0.0 | 5 | 374 | 2,241 MB | 604 MB |
+| Total | | 25 | 12,896 | 4,162 MB | 1,353 MB |
+
+The interim files take another 1,481 MB. No condition failed.
+
+Decisions:
+
+- **Same preprocessing as in pretraining:** with matching settings, the signals equal those of
+  the reference's own processor exactly. `docs/data.md` lists the chosen differences.
+- **Splits before tensors:** one file is written per split, so the split must come first.
+  Split files are in `data/splits/`, because DVC does not allow one stage's output inside
+  another's.
+- **`data/` is not in `.dvcignore`:** DVC refuses outputs that it is told to ignore. Git
+  ignores the folder.
+- **Dropped candidates:** datasets that the encoder was pretrained on, fMRI, which MNE cannot
+  read, and datasets with inconsistent channel names or flat sensor maps.
+
+Problems found in the datasets:
+
+- **ds002778:** the recordings of pd6 and pd16 on medication are already filtered. Neither
+  person is used.
+- **ds004194, ds006502:** the names in the recordings and in `channels.tsv` differ in spelling,
+  but not in order. The setting `rename_channels` allows this.
+- **ds006502:** mne-bids marks eye-tracker channels in a way that MNE cannot handle, so they
+  are dropped first.
+- **ds008544:** the sensor positions are in another frame than MNE expects. The landmarks in
+  the files correct this.
+
+Notes for later phases:
+
+- **Validation and test sets are one person each.** Consider cross-validation over people
+  before drawing conclusions from the scores.
+- **MEG windows are long:** 272 sensors for 8 s give 4,352 tokens per window, against 128 to
+  1,520 for the other conditions.
