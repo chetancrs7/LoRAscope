@@ -101,3 +101,11 @@ def make_inputs(modality):
         return {"x": x}
     positions = rng.uniform(-0.08, 0.08, (BATCH, SPACES[modality], 3)).astype(np.float32)
     return {"x": x, "channel_positions": np.repeat(positions, config.channels_per_patch, axis=1)}
+
+
+def write_refs(folder):
+    """The two files of Phase 1 that say which weights and reference code are in use."""
+    (folder / "weights.meta.txt").write_text(
+        f"model.safetensors sha256: {'a' * 64}\nhf_revision: {'0' * 40}\n"
+    )
+    (folder / "universal-brain.pin").write_text("0" * 40 + "\n")

@@ -1,6 +1,10 @@
 """Prints the parity table after a run that compared the encoder with its reference."""
 
+import os
 import sys
+
+# Before MLflow is imported: it would report its usage to its developers.
+os.environ.setdefault("MLFLOW_DISABLE_TELEMETRY", "true")
 
 
 def pytest_terminal_summary(terminalreporter):
