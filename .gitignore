@@ -7,6 +7,10 @@
 *.pth
 *.keras
 *.h5
+*.onnx
+*.npz
+saved_model.pb
+variables.data-*
 
 # Datasets: DVC-tracked later. The leading slash matters here: a plain "data/" would also
 # ignore src/lorascope/data/ and configs/data/.
