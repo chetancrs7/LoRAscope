@@ -4,7 +4,7 @@ Mechanistic interpretability of LoRA-adapted brain foundation models, implemente
 
 ## Status
 
-Phase 4 — data pipeline complete; LoRA layers (Phase 5) next.
+Phase 5 — LoRA layers complete; training (Phase 6) next.
 
 | Phase | Status |
 |---|---|
@@ -12,8 +12,9 @@ Phase 4 — data pipeline complete; LoRA layers (Phase 5) next.
 | 2. Repository scaffold | Done |
 | 3. Encoder port | Done |
 | 4. Data pipeline | Done |
-| 5. LoRA layers | Next |
-| 6–11 | Not started |
+| 5. LoRA layers | Done |
+| 6. Training | Next |
+| 7–11 | Not started |
 
 ## What it does
 
@@ -41,6 +42,7 @@ lorascope/
 ├── docs/
 │   ├── architecture.md
 │   ├── data.md
+│   ├── lora.md
 │   └── phase-log.md
 ├── scripts/
 │   └── reference/            weight dump, fixtures and ONNX export (ref-torch)
@@ -60,6 +62,7 @@ lorascope/
 │   ├── conftest.py
 │   ├── data_tools.py
 │   ├── parity_tools.py
+│   ├── small_encoder.py
 │   ├── unit/
 │   ├── integration/
 │   └── fixtures/             small golden tensors
@@ -137,4 +140,4 @@ LoRAscope does **not** redistribute the weights or the datasets. It loads the we
 | 10 | Continuous integration | `ci/workflows` |
 | 11 | To be defined | To be defined |
 
-Branch names from Phase 5 onward are provisional.
+Branch names from Phase 6 onward are provisional.

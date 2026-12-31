@@ -118,3 +118,46 @@ Notes for later phases:
   before drawing conclusions from the scores.
 - **MEG windows are long:** 272 sensors for 8 s give 4,352 tokens per window, against 128 to
   1,520 for the other conditions.
+
+## Phase 5: LoRA layers (2026-12-31)
+
+Branch: `feat/lora-layers`
+
+Created:
+
+- `src/lorascope/lora/`: the settings, the layer, injection and the adapter registry
+- `configs/lora/`: a default and one file per condition
+- Property-based tests of the layer, unit tests of injection and adapters, and integration
+  tests on the released weights with real recordings
+- `docs/lora.md`
+
+Result: with a new adapter, the output equals the frozen encoder's exactly for all five
+conditions, on the GPU. A saved and reloaded adapter gives the same output exactly.
+
+**Not met: "LoRA adds less than 1% of the parameters".** Rank 8 on the attention layers adds
+49,152. That is 0.11% of the published encoder, but 2.6% to 3.1% of the part that one modality
+uses, except for fMRI. The rank stays at 8, as specified. Rank 2 would be below 1%.
+
+Changes to the Phase 3 encoder:
+
+- **`lora_targets()` also lists `input/patch_projection`.** The condition configs target it, and
+  targets must come from this method. After injection it lists only the wrapped layers.
+- **`Encoder.copy()` is new.** Injection needs it to leave the original unmodified.
+
+Decisions:
+
+- **Built from scratch:** neither PEFT nor loralib is used.
+- **No convolutional LoRA layer:** the patch projection ends in a `Dense` layer, which is the
+  part that is adapted.
+- **Extra fields in `adapter.json`:** the modality and the model revision, so that an adapter
+  cannot be applied to an encoder it does not fit.
+- **Test helpers:** the small random encoder moved to `tests/small_encoder.py`, because two test
+  files use it now.
+
+Notes for later phases:
+
+- **Dropout needs a training mode.** The methods of `Encoder` always run in inference mode, so
+  the dropout of 0.1 in the condition configs has no effect through them. Phase 6 has to add a
+  `training` argument or call `encoder.model(inputs, training=True)`.
+- **Use `encoder.model.trainable_variables` for gradients.** `tape.watched_variables()` also
+  lists the frozen weights.
