@@ -99,7 +99,7 @@ class Encoder:
 
     def encode(self, inputs: Inputs) -> tf.Tensor:
         """The ``(batch, tokens, dim)`` output, without the register tokens."""
-        return self._graphs.encode(self._prepare(inputs))
+        return self._graphs.encode(self.prepare(inputs))
 
     def get_layer_activations(
         self, inputs: Inputs, layer_names: Sequence[str], *, include_registers: bool = False
@@ -113,7 +113,7 @@ class Encoder:
             raise TypeError("layer_names must be a sequence of names, not one string")
         if unknown := [name for name in layer_names if name not in self.config.layer_names]:
             raise ValueError(f"unknown layers {unknown}, expected some of {self.layer_names}")
-        layers = self._graphs.layers(self._prepare(inputs))
+        layers = self._graphs.layers(self.prepare(inputs))
         end = None if include_registers else -self.config.n_register_tokens
         return {
             name: layers[name][:, :end] if name.startswith("block_") else layers[name]
@@ -126,7 +126,7 @@ class Encoder:
         They include the register tokens, at the end of both token axes: without them, the
         rows would not sum to 1. The rows of invalid tokens are zero.
         """
-        maps: dict[str, tf.Tensor] = self._graphs.attention(self._prepare(inputs))
+        maps: dict[str, tf.Tensor] = self._graphs.attention(self.prepare(inputs))
         return maps
 
     def lora_targets(self) -> list[tuple[str, Any]]:
@@ -214,7 +214,7 @@ class Encoder:
         encoder._graphs = tf.saved_model.load(os.fspath(path))
         return encoder
 
-    def _prepare(self, inputs: Inputs) -> dict[str, tf.Tensor]:
+    def prepare(self, inputs: Inputs) -> dict[str, tf.Tensor]:
         """Check the inputs and bring them into the form that the graphs take."""
         settings = self.config.input
         is_fmri = settings.modality == "fmri"

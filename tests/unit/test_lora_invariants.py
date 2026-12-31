@@ -400,7 +400,7 @@ def test_dropout_reaches_the_encoder_in_training_only(encoder, modality):
         fill(np.random.default_rng(0), layer)
     inputs = make_inputs(modality)
     np.testing.assert_array_equal(adapted(inputs), adapted(inputs))
-    prepared = adapted._prepare(inputs)
+    prepared = adapted.prepare(inputs)
     first, second = (adapted.model(prepared, training=True).tokens.numpy() for _ in range(2))
     assert np.abs(first - second).max() > 1e-6
 
