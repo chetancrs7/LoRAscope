@@ -1,0 +1,35 @@
+name: meg_motor_skill
+description: MEG of a practised finger sequence, the breaks between trials, and rest
+dataset_id: ds006502
+dataset_version: "1.0.0"
+licence: CC0
+population: healthy adults
+
+subjects: ["01", "03", "04", "05", "06"]
+sessions: ["meg2"]  # the day after training
+include_tasks: ["rest", "retest"]
+runs: {rest: ["1"], retest: ["2"]}  # rest before the task, then the task
+
+modality: meg
+sampling_rate: 200
+window_len_sec: 8
+stride_sec: 8
+windows:
+  - {task: rest, label: rest}
+  - task: retest
+    event_column: event_type
+    event_labels: {StartPractice: typing, StartRest: break}
+    block_sec: 10
+    stride_sec: 2  # two overlapping windows per block, always in the same split
+
+preprocessing:
+  bandpass: [0.1, 75.0]
+  notch_hz: [50, 60]
+  gradient_compensation: 3
+  rename_channels: true  # the recording adds the serial number of the machine: BG1-1609 is BG1
+  drop_bads: false
+  drop_channels: []
+  clip: 20
+
+split: {method: subject, train: 0.7, val: 0.15, test: 0.15, seed: 42, label_tolerance: 0.1}
+output: {dir: data/processed/meg_motor_skill, format: npz}

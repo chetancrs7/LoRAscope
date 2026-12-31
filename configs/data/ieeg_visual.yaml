@@ -1,0 +1,45 @@
+name: ieeg_visual
+description: Intracranial EEG (ECoG) while viewing grayscale patterns
+dataset_id: ds004194
+dataset_version: "3.0.0"
+licence: CC0
+population: adults with epilepsy, monitored before surgery
+
+subjects: ["p01", "p02", "p05", "p06", "p08"]
+sessions: null
+include_tasks: ["spatialpattern"]
+runs: null
+
+modality: ieeg
+sampling_rate: 500
+window_len_sec: 1
+stride_sec: 1
+windows:
+  - task: spatialpattern
+    event_column: trial_name
+    event_labels:  # the numbered variants differ in contrast or in density only
+      CIRCULAR: circular
+      GRATING: grating
+      PLAID: plaid
+      CRF-1: contrast
+      CRF-2: contrast
+      CRF-3: contrast
+      CRF-4: contrast
+      CRF-5: contrast
+      SPARSITY-1: sparsity
+      SPARSITY-2: sparsity
+      SPARSITY-3: sparsity
+      SPARSITY-4: sparsity
+
+preprocessing:
+  bandpass: [0.1, 200.0]
+  notch_hz: [50, 60]
+  reference: average
+  position_scale: 4.348
+  rename_channels: true  # p05, p06 and p08: G1 in the recording is G01 in channels.tsv
+  drop_bads: true
+  drop_channels: []
+  clip: 20
+
+split: {method: subject, train: 0.7, val: 0.15, test: 0.15, seed: 42, label_tolerance: 0.1}
+output: {dir: data/processed/ieeg_visual, format: npz}

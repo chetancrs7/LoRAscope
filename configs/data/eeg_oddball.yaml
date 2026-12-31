@@ -1,0 +1,39 @@
+name: eeg_oddball
+description: Auditory oddball (P300) EEG, eyes closed, with a key press for each oddball
+dataset_id: ds003061
+dataset_version: "1.1.2"
+licence: CC0
+population: healthy adults
+
+subjects: ["001", "002", "003", "004", "005"]
+sessions: null
+include_tasks: ["P300"]
+runs: null
+
+modality: eeg
+sampling_rate: 200
+# About one sound per second: a longer window would hold several sounds.
+window_len_sec: 1
+stride_sec: 1
+windows:
+  - task: P300
+    event_column: value
+    event_labels:  # "reponse" is spelt this way in the dataset
+      standard: standard
+      oddball: oddball
+      oddball_with_reponse: oddball
+      noise: distractor
+      noise_with_reponse: distractor
+
+preprocessing:
+  bandpass: [0.1, 75.0]
+  notch_hz: [50, 60]
+  reference: average
+  montage: colin27_1005
+  rename_channels: false
+  drop_bads: false
+  drop_channels: []
+  clip: 20
+
+split: {method: subject, train: 0.7, val: 0.15, test: 0.15, seed: 42, label_tolerance: 0.1}
+output: {dir: data/processed/eeg_oddball, format: npz}

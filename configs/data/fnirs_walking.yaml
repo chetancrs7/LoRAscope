@@ -1,0 +1,35 @@
+name: fnirs_walking
+description: High-density fNIRS during a cognitive task done while sitting or walking
+dataset_id: ds008544
+dataset_version: "1.0.0"
+licence: CC0
+population: adults, health status not stated
+
+subjects: ["01", "02", "03", "04", "05"]
+sessions: null
+include_tasks: ["SITTING", "WALKING"]
+runs: null
+
+modality: fnirs
+sampling_rate: 5
+window_len_sec: 16
+stride_sec: 16
+windows:  # the first 5 s are skipped: blood flow follows brain activity with that delay
+  - {task: SITTING, label: sitting, offset_sec: 5}
+  - {task: WALKING, label: walking, offset_sec: 5}
+
+preprocessing:
+  bandpass: [0.01, 0.5]
+  notch_hz: []
+  # Drops the short pairs (about 16 mm here), which mostly measure the scalp.
+  min_distance_m: 0.02
+  max_distance_m: null
+  partial_pathlength_factor: 0.1
+  motion_correction: tddr
+  rename_channels: false
+  drop_bads: false
+  drop_channels: []
+  clip: 5
+
+split: {method: subject, train: 0.7, val: 0.15, test: 0.15, seed: 42, label_tolerance: 0.1}
+output: {dir: data/processed/fnirs_walking, format: npz}
