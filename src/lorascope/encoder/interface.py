@@ -87,9 +87,8 @@ class Encoder:
         """Build the encoder for ``modality`` and load its weights."""
         self.config: EncoderConfig = load_config(weights_path, modality, config_overrides)
         _set_precision(self.config)
-        self.model: EncoderModel | None = EncoderModel(
-            self.config, load_tables(weights_path, modality), name="encoder"
-        )
+        self._tables = load_tables(weights_path, modality)
+        self.model: EncoderModel | None = EncoderModel(self.config, self._tables, name="encoder")
         self.model.build()
         load_weights(self.model, weights_path)
         self._graphs: Any = _Graphs(self.model)
@@ -131,18 +130,46 @@ class Encoder:
         return maps
 
     def lora_targets(self) -> list[tuple[str, Any]]:
-        """The path and Keras layer of every attention projection: ``wq``, ``wk``, ``wv``
-        and ``wo`` in each block."""
+        """The path and Keras layer of every linear layer that LoRA can adapt.
+
+        These are ``input/patch_projection``, the layer that turns patches into tokens, and
+        ``wq``, ``wk``, ``wv`` and ``wo`` in the attention of each block. Once
+        ``lorascope.lora.inject_lora`` has wrapped some of them, only those are listed.
+        """
+        model = self._require_model()
+        projection = model.input_layer.projection
+        is_fmri = self.config.input.modality == "fmri"
+        targets = [("input/patch_projection", projection.up if is_fmri else projection.linear)]
+        targets += [
+            (f"block_{i}/attention/{name}", getattr(block.attention, name))
+            for i, block in enumerate(model.blocks)
+            for name in ("wq", "wk", "wv", "wo")
+        ]
+        return [target for target in targets if hasattr(target[1], "base_layer")] or targets
+
+    def copy(self) -> Self:
+        """An independent encoder with the same weights."""
+        original = self._require_model()
+        model = EncoderModel(self.config, self._tables, name="encoder")
+        model.build()
+        if len(model.weights) != len(original.weights):
+            raise RuntimeError("an encoder with LoRA layers cannot be copied")
+        for variable, value in zip(model.weights, original.weights, strict=True):
+            variable.assign(value)
+        encoder = type(self).__new__(type(self))
+        encoder.config = self.config
+        encoder.model = model
+        encoder._tables = self._tables
+        encoder._graphs = _Graphs(model)
+        return encoder
+
+    def _require_model(self) -> EncoderModel:
         if self.model is None:
             raise RuntimeError(
                 "an encoder loaded from a SavedModel has no Keras layers to adapt: "
                 "create it from the weights file instead"
             )
-        return [
-            (f"block_{i}/attention/{name}", getattr(block.attention, name))
-            for i, block in enumerate(self.model.blocks)
-            for name in ("wq", "wk", "wv", "wo")
-        ]
+        return self.model
 
     @property
     def layer_names(self) -> tuple[str, ...]:
@@ -175,7 +202,8 @@ class Encoder:
 
     @classmethod
     def from_savedmodel(cls, path: str | os.PathLike[str], modality: str) -> Self:
-        """Load what ``save`` wrote. Everything but ``lora_targets`` works as before."""
+        """Load what ``save`` wrote. Everything but ``lora_targets`` and ``copy``
+        works as before."""
         config = config_from_dict(json.loads((Path(path) / _CONFIG_FILE).read_text()))
         if config.input.modality != modality:
             raise ValueError(f"{path} holds an encoder for {config.input.modality!r}")

@@ -88,7 +88,7 @@ ignore_missing_imports = true
 
 # Keras layers derive from untyped classes, and TensorFlow functions return Any.
 [[tool.mypy.overrides]]
-module = "lorascope.encoder.*"
+module = ["lorascope.encoder.*", "lorascope.lora.*"]
 disallow_subclassing_any = false
 warn_return_any = false
 
