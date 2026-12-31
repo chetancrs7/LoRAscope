@@ -161,3 +161,50 @@ Notes for later phases:
   `training` argument or call `encoder.model(inputs, training=True)`.
 - **Use `encoder.model.trainable_variables` for gradients.** `tape.watched_variables()` also
   lists the frozen weights.
+
+## Phase 6: adapter training (2026-12-31)
+
+Branch: `feat/experiment-tracking`
+
+Created:
+
+- `src/lorascope/training/`: settings, objective, trainer, callbacks, MLflow tracking, the
+  adapter's MLflow format, and the command
+- `configs/train/`: a base, one file per condition, and `smoke.yaml`
+- `make config-check`, `make train`, `make train-smoke` and `make test-all`
+- Tests of the settings, the masks, the training loop, repeated runs, resuming and the registry
+- `docs/training.md`
+
+Result: 1,000 steps on `eeg_rest_pd` lower the validation loss from 1.87 to 0.67, on a subject
+that is not in the training data. The other four conditions have run for a few steps only, to
+measure memory and speed. Two smoke runs with one seed give identical metrics on the GPU, and so
+does a run that is interrupted and resumed.
+
+Changes to earlier phases:
+
+- **`Encoder.prepare` is public** (it was `_prepare`). Training needs the encoder's input checks,
+  but has to call the Keras model itself.
+- **`make test` runs only the fast unit tests on the CPU.** `make test-all` runs everything.
+
+Decisions that differ from the plan:
+
+- **The alias is `newest`,** because MLflow reserves `latest`.
+- **The file store needs `MLFLOW_ALLOW_FILE_STORE`** in MLflow 3.19. The code sets it for
+  `file:` addresses. SQLite works too.
+- **Hidden patches become zeros.** A learned mask token would be a trainable weight outside the
+  LoRA matrices.
+- **Hydra cannot choose files by `${condition}`.** `load_config` turns `condition=<name>` into the
+  choice of the data file.
+- **`make config-check` runs `lorascope.training.config`.** `OmegaConf.to_yaml` cannot print the
+  checked settings, which are a Pydantic object.
+- **The MLflow format has no pickled code,** and its `predict` raises `NotImplementedError`.
+- **Smoke runs have their own experiment and model name,** so they never replace a trained adapter.
+- **MLflow's usage reports are turned off.**
+
+Notes for later phases:
+
+- **Validation has a single subject.** A lower loss on it is weak evidence of a better adapter.
+- **`eeg_rest_pd` stops improving at about 600 steps.** The length of the other runs is a guess.
+- **The auxiliary head stays near chance on `eeg_rest_pd`** (accuracy 0.52, AUC 0.63 on 46
+  windows of one subject). Phase 7 should not expect the labels to be easy to read.
+- **Probes are callbacks.** They can use the frozen and the adapted encoder of the trainer.

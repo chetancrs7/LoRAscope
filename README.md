@@ -4,7 +4,7 @@ Mechanistic interpretability of LoRA-adapted brain foundation models, implemente
 
 ## Status
 
-Phase 5 — LoRA layers complete; training (Phase 6) next.
+Phase 6 — training complete; probes (Phase 7) next.
 
 | Phase | Status |
 |---|---|
@@ -13,17 +13,18 @@ Phase 5 — LoRA layers complete; training (Phase 6) next.
 | 3. Encoder port | Done |
 | 4. Data pipeline | Done |
 | 5. LoRA layers | Done |
-| 6. Training | Next |
-| 7–11 | Not started |
+| 6. Training | Done |
+| 7. Probes | Next |
+| 8–11 | Not started |
 
 ## What it does
 
 - Runs the Universal Brain XTiny encoder natively in TensorFlow, for EEG, MEG, iEEG, fNIRS and fMRI. Its outputs match the PyTorch reference to within 1e-4 on CPU and GPU. See [docs/architecture.md](docs/architecture.md).
 - Turns five public OpenNeuro datasets (EEG, MEG, iEEG and fNIRS) into tensors for the encoder, with a DVC pipeline. See [docs/data.md](docs/data.md).
+- Trains a LoRA adapter for each dataset by masked reconstruction, and records the runs and adapters with MLflow. See [docs/lora.md](docs/lora.md) and [docs/training.md](docs/training.md).
 
 Planned:
 
-- Train a LoRA adapter for each of these datasets.
 - Compare the encoder's representations before and after adaptation, using CKA, Procrustes analysis and probing.
 - Provide the analyses through an API and serve the adapted models.
 
@@ -37,13 +38,15 @@ lorascope/
 │   ├── model/                encoder configs
 │   ├── lora/                 LoRA rank, alpha and target configs
 │   ├── data/                 dataset and preprocessing configs
+│   ├── train/                training configs
 │   └── probe/                mechanistic probe configs
 ├── data/                     datasets (not committed; tracked by DVC)
 ├── docs/
 │   ├── architecture.md
 │   ├── data.md
 │   ├── lora.md
-│   └── phase-log.md
+│   ├── phase-log.md
+│   └── training.md
 ├── scripts/
 │   └── reference/            weight dump, fixtures and ONNX export (ref-torch)
 ├── src/
@@ -63,6 +66,7 @@ lorascope/
 │   ├── data_tools.py
 │   ├── parity_tools.py
 │   ├── small_encoder.py
+│   ├── training_tools.py
 │   ├── unit/
 │   ├── integration/
 │   └── fixtures/             small golden tensors
@@ -107,11 +111,15 @@ The tests look for the converted weights in `~/refs/weights/universal-brain-xtin
 |---|---|
 | `make lint` | Runs ruff and mypy |
 | `make format` | Applies ruff fixes and formatting |
-| `make test` | Runs all tests, and skips those whose weights or GPU are missing |
+| `make test` | Runs the fast unit tests on the CPU |
+| `make test-all` | Runs all tests, and skips those whose weights, data or GPU are missing |
 | `make test-gpu` | Runs the tests that need a GPU, and fails without one |
 | `make parity` | Compares the encoder with the PyTorch reference and prints a table; fails without the weights |
 | `make data-all` | Downloads and processes all datasets, where out of date |
 | `make data-check` | Validates the data manifest and every tensor file |
+| `make config-check CONDITION=<name>` | Prints the resolved training settings of a condition |
+| `make train CONDITION=<name>` | Trains an adapter on the GPU |
+| `make train-smoke` | Trains for 20 steps, to check that everything works |
 | `make clean` | Removes caches and build files |
 | `make env-info` | Prints tool versions and GPU details |
 
@@ -133,11 +141,11 @@ LoRAscope does **not** redistribute the weights or the datasets. It loads the we
 | 3 | TensorFlow encoder port | `feat/tf-encoder-port` |
 | 4 | OpenNeuro and MNE data pipeline | `feat/data-pipeline` |
 | 5 | Keras LoRA layers | `feat/lora-layers` |
-| 6 | Training loop and MLflow tracking | `feat/training` |
+| 6 | Training loop and MLflow tracking | `feat/experiment-tracking` |
 | 7 | Probes: CKA, Procrustes, probing | `feat/probes` |
 | 8 | FastAPI analysis API | `feat/analysis-api` |
 | 9 | TF Serving and Docker | `feat/serving` |
 | 10 | Continuous integration | `ci/workflows` |
 | 11 | To be defined | To be defined |
 
-Branch names from Phase 6 onward are provisional.
+Branch names from Phase 7 onward are provisional.

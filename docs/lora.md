@@ -103,8 +103,8 @@ the CPU and the GPU.
 ## Dropout
 
 Dropout acts on the input of the LoRA path, never on the frozen path, and only in training.
-**The methods of `Encoder` always run in inference mode, so they never apply it.** Training has
-to call the Keras model with `encoder.model(inputs, training=True)`.
+**The methods of `Encoder` always run in inference mode, so they never apply it.** Training
+([training.md](training.md)) calls the Keras model with `encoder.model(inputs, training=True)`.
 
 ## Targets
 
@@ -185,7 +185,7 @@ outputs/adapters/<name>/
 | `modality`, `encoder_name`, `encoder_revision` | the encoder it fits; `apply_adapter` checks them |
 | `encoder_sha` | SHA-256 of the released weights, from `~/refs/weights.meta.txt` |
 | `encoder_repo_sha` | commit of the reference code, from `~/refs/universal-brain.pin` |
-| `training_metadata` | dataset, epochs, loss and so on; Phase 6 fills it |
+| `training_metadata` | condition, seed, steps, losses, `config_hash` and MLflow run |
 | `modules` | the shapes of all arrays; `load` checks them |
 
 A default adapter takes about 200 KB. Adapters contain no encoder weights, but they stay out of
