@@ -3,7 +3,8 @@
 The fixtures hold inputs and outputs, not weights. The weights come from the file named by
 the ``LORASCOPE_WEIGHTS`` variable, or from ``~/refs/weights``. Without them, or without a
 GPU, the tests that need them are skipped, unless ``LORASCOPE_REQUIRE`` contains "weights"
-or "gpu": then they fail. ``make parity`` and ``make test-gpu`` set it.
+or "gpu": then they fail. ``make parity`` and ``make test-gpu`` set it. ``data_tools`` does
+the same with "data" for the tensors that DVC tracks.
 """
 
 import dataclasses
@@ -33,7 +34,7 @@ for _gpu in tf.config.list_physical_devices("GPU"):
     tf.config.experimental.set_memory_growth(_gpu, True)
 
 
-def _missing(what: str, message: str) -> None:
+def missing(what: str, message: str) -> None:
     if what in os.environ.get("LORASCOPE_REQUIRE", ""):
         pytest.fail(message)
     pytest.skip(message)
@@ -41,7 +42,7 @@ def _missing(what: str, message: str) -> None:
 
 def require_weights() -> Path:
     if not WEIGHTS.exists():
-        _missing(
+        missing(
             "weights",
             f"no weights at {WEIGHTS}: run scripts/reference/dump_weights.py in ref-torch",
         )
@@ -50,7 +51,7 @@ def require_weights() -> Path:
 
 def require_device(device: str) -> None:
     if device == "GPU" and not tf.config.list_physical_devices("GPU"):
-        _missing("gpu", "TensorFlow finds no GPU")
+        missing("gpu", "TensorFlow finds no GPU")
 
 
 @functools.cache
