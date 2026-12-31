@@ -80,6 +80,12 @@ module = [
 ]
 ignore_missing_imports = true
 
+# Keras layers derive from untyped classes, and TensorFlow functions return Any.
+[[tool.mypy.overrides]]
+module = "lorascope.encoder.*"
+disallow_subclassing_any = false
+warn_return_any = false
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra -q --strict-markers"

@@ -6,31 +6,24 @@ PYTHON ?= python
 
 .PHONY: lint format test test-gpu parity clean env-info check-env
 
-# pytest exits with 5 when it collects no tests. That is expected while the repository
-# has none, so it is reported instead of failing the target. Remove this exception once
-# the first tests exist, or an empty test run would look like a pass.
-define run_pytest
-@$(PYTHON) -m pytest $(1); rc=$$?; \
-if [ $$rc -eq 5 ]; then echo "NOTE: no tests collected (pytest exit code 5)"; exit 0; fi; \
-exit $$rc
-endef
-
 lint: check-env
-	$(PYTHON) -m ruff check src tests
+	$(PYTHON) -m ruff check src tests scripts
 	$(PYTHON) -m mypy src
 
 format: check-env
-	$(PYTHON) -m ruff check --fix src tests
-	$(PYTHON) -m ruff format src tests
+	$(PYTHON) -m ruff check --fix src tests scripts
+	$(PYTHON) -m ruff format src tests scripts
 
+# Tests that need the model weights or a GPU are skipped where those are missing.
 test: check-env
-	$(call run_pytest,)
+	$(PYTHON) -m pytest
 
+# These two are about the weights and the GPU, so here a missing one is a failure.
 test-gpu: check-env
-	$(call run_pytest,-m gpu)
+	LORASCOPE_REQUIRE=weights,gpu $(PYTHON) -m pytest -m gpu
 
 parity: check-env
-	$(call run_pytest,-m parity)
+	LORASCOPE_REQUIRE=weights $(PYTHON) -m pytest -m parity
 
 clean: check-env
 	rm -rf build dist htmlcov .coverage .coverage.* .pytest_cache .mypy_cache .ruff_cache .hypothesis

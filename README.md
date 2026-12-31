@@ -4,20 +4,22 @@ Mechanistic interpretability of LoRA-adapted brain foundation models, implemente
 
 ## Status
 
-Phase 2 — repository scaffold complete; encoder port (Phase 3) next.
+Phase 3 — TensorFlow encoder port complete; data pipeline (Phase 4) next.
 
 | Phase | Status |
 |---|---|
 | 1. Bootstrap | Done |
 | 2. Repository scaffold | Done |
-| 3. Encoder port | Next |
-| 4–11 | Not started |
+| 3. Encoder port | Done |
+| 4. Data pipeline | Next |
+| 5–11 | Not started |
 
-## What it will do
+## What it does
 
-Nothing below is implemented yet.
+- Runs the Universal Brain XTiny encoder natively in TensorFlow, for EEG, MEG, iEEG, fNIRS and fMRI. Its outputs match the PyTorch reference to within 1e-4 on CPU and GPU. See [docs/architecture.md](docs/architecture.md).
 
-- Run a brain foundation model encoder natively in TensorFlow, checked against the PyTorch reference.
+Planned:
+
 - Train LoRA adapters on public brain recordings from OpenNeuro.
 - Compare the encoder's representations before and after adaptation, using CKA, Procrustes analysis and probing.
 - Provide the analyses through an API and serve the adapted models.
@@ -37,7 +39,8 @@ lorascope/
 ├── docs/
 │   ├── architecture.md
 │   └── phase-log.md
-├── scripts/                  one-off helper scripts
+├── scripts/
+│   └── reference/            weight dump, fixtures and ONNX export (ref-torch)
 ├── src/
 │   └── lorascope/
 │       ├── __init__.py
@@ -52,6 +55,7 @@ lorascope/
 ├── tests/
 │   ├── __init__.py
 │   ├── conftest.py
+│   ├── parity_tools.py
 │   ├── unit/
 │   ├── integration/
 │   └── fixtures/             small golden tensors
@@ -80,19 +84,23 @@ make env-info
 
 Keep `dev-tf` active when you commit, because the mypy hook uses it.
 
-**`ref-torch`** runs the PyTorch reference and is for parity tests only:
+**`ref-torch`** runs the PyTorch reference. It is needed to convert the weights, once, and to regenerate the test fixtures:
 
 ```bash
 source ~/refs/envs/ref-torch/bin/activate
+python scripts/reference/dump_weights.py   # writes encoder.npz to ~/refs/weights/
+python scripts/reference/make_fixtures.py  # only if the fixtures must change
 ```
+
+The tests look for the converted weights in `~/refs/weights/universal-brain-xtiny-npz/encoder.npz`. Set `LORASCOPE_WEIGHTS` to use another file.
 
 | Command | What it does |
 |---|---|
 | `make lint` | Runs ruff and mypy |
 | `make format` | Applies ruff fixes and formatting |
-| `make test` | Runs all tests |
-| `make test-gpu` | Runs the tests that need a GPU |
-| `make parity` | Runs the tests against the PyTorch reference |
+| `make test` | Runs all tests, and skips those whose weights or GPU are missing |
+| `make test-gpu` | Runs the tests that need a GPU, and fails without one |
+| `make parity` | Compares the encoder with the PyTorch reference and prints a table; fails without the weights |
 | `make clean` | Removes caches and build files |
 | `make env-info` | Prints tool versions and GPU details |
 
@@ -110,7 +118,7 @@ LoRAscope does **not** redistribute the weights. It loads them from a local path
 |---|---|---|
 | 1 | Bootstrap: reference repo, environments, checkpoint | `chore/bootstrap` |
 | 2 | Repository scaffold and tooling | `chore/scaffold` |
-| 3 | TensorFlow encoder port | `feat/encoder-port` |
+| 3 | TensorFlow encoder port | `feat/tf-encoder-port` |
 | 4 | OpenNeuro and MNE data pipeline | `feat/data-pipeline` |
 | 5 | Keras LoRA layers | `feat/lora-layers` |
 | 6 | Training loop and MLflow tracking | `feat/training` |
@@ -120,4 +128,4 @@ LoRAscope does **not** redistribute the weights. It loads them from a local path
 | 10 | Continuous integration | `ci/workflows` |
 | 11 | To be defined | To be defined |
 
-Branch names from Phase 3 onward are provisional.
+Branch names from Phase 4 onward are provisional.

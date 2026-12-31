@@ -1,0 +1,534 @@
+{
+  "model_name": "facebook/universal-brain-xtiny",
+  "model_revision": "70e666113005cfc2af033b4c4fab898e396c9216",
+  "universal_brain_commit": "57091e4458ab1a97f2507bd05e66a4dfb182b212",
+  "torch_version": "2.14.1+cu126",
+  "generated_on": "cpu, float32",
+  "notes": [
+    "float16 is skipped: the checkpoint is float32, and the reference only uses half precision (bfloat16) inside its CUDA attention kernel.",
+    "Sequences of more than 136 tokens store activations and attention maps for a subset of tokens. Their final output is complete.",
+    "fMRI inputs are rounded to multiples of 1/8 so that they compress well."
+  ],
+  "onnx": {
+    "eeg": {
+      "file": "universal-brain-xtiny-eeg.onnx",
+      "size_bytes": 7446551,
+      "opset": 17,
+      "example_fixture": "eeg_b2_medium",
+      "input_shapes": {
+        "x": [
+          2,
+          8,
+          800
+        ],
+        "channel_positions": [
+          2,
+          8,
+          3
+        ]
+      },
+      "masked_rewrite_max_abs_diff": 5.0067901611328125e-06,
+      "max_abs_diff": {
+        "CPUExecutionProvider": {
+          "fixture": 7.82310962677002e-06,
+          "other_input": 6.9141387939453125e-06
+        },
+        "CUDAExecutionProvider": {
+          "fixture": 7.271766662597656e-06,
+          "other_input": 5.125999450683594e-06
+        }
+      }
+    },
+    "meg": {
+      "file": "universal-brain-xtiny-meg.onnx",
+      "size_bytes": 7452546,
+      "opset": 17,
+      "example_fixture": "meg_b2_medium",
+      "input_shapes": {
+        "x": [
+          2,
+          8,
+          800
+        ],
+        "channel_positions": [
+          2,
+          8,
+          8
+        ]
+      },
+      "masked_rewrite_max_abs_diff": 4.172325134277344e-06,
+      "max_abs_diff": {
+        "CPUExecutionProvider": {
+          "fixture": 5.036592483520508e-06,
+          "other_input": 4.5299530029296875e-06
+        },
+        "CUDAExecutionProvider": {
+          "fixture": 4.76837158203125e-06,
+          "other_input": 5.327165126800537e-06
+        }
+      }
+    },
+    "ieeg": {
+      "file": "universal-brain-xtiny-ieeg.onnx",
+      "size_bytes": 7704546,
+      "opset": 17,
+      "example_fixture": "ieeg_b1_long",
+      "input_shapes": {
+        "x": [
+          1,
+          8,
+          4000
+        ],
+        "channel_positions": [
+          1,
+          8,
+          6
+        ]
+      },
+      "masked_rewrite_max_abs_diff": 0.0,
+      "max_abs_diff": {
+        "CPUExecutionProvider": {
+          "fixture": 4.231929779052734e-06,
+          "other_input": 3.874301910400391e-06
+        },
+        "CUDAExecutionProvider": {
+          "fixture": 4.0531158447265625e-06,
+          "other_input": 3.814697265625e-06
+        }
+      }
+    },
+    "fnirs": {
+      "file": "universal-brain-xtiny-fnirs.onnx",
+      "size_bytes": 6527153,
+      "opset": 17,
+      "example_fixture": "fnirs_b2_medium",
+      "input_shapes": {
+        "x": [
+          2,
+          16,
+          40
+        ],
+        "channel_positions": [
+          2,
+          16,
+          6
+        ]
+      },
+      "masked_rewrite_max_abs_diff": 2.0265579223632812e-06,
+      "max_abs_diff": {
+        "CPUExecutionProvider": {
+          "fixture": 3.1888484954833984e-06,
+          "other_input": 2.8014183044433594e-06
+        },
+        "CUDAExecutionProvider": {
+          "fixture": 3.2186508178710938e-06,
+          "other_input": 2.86102294921875e-06
+        }
+      }
+    },
+    "fmri": {
+      "file": "universal-brain-xtiny-fmri.onnx",
+      "size_bytes": 184160761,
+      "opset": 17,
+      "example_fixture": "fmri_b4_short",
+      "input_shapes": {
+        "x": [
+          4,
+          91282,
+          2
+        ]
+      },
+      "masked_rewrite_max_abs_diff": 3.382563591003418e-06,
+      "max_abs_diff": {
+        "CPUExecutionProvider": {
+          "fixture": 4.76837158203125e-06,
+          "other_input": 5.27501106262207e-06
+        },
+        "CUDAExecutionProvider": {
+          "fixture": 6.8694353103637695e-06,
+          "other_input": 5.7220458984375e-06
+        }
+      }
+    }
+  },
+  "fixtures": [
+    {
+      "file": "eeg_b4_short.npz",
+      "modality": "eeg",
+      "variant": "plain",
+      "batch_size": 4,
+      "channels": 8,
+      "sequence_length": 200,
+      "tokens": 16,
+      "all_tokens_stored": true,
+      "dtype": "float32",
+      "seed": 20261231,
+      "size_bytes": 647213,
+      "repeat_max_abs_diff": 0.0,
+      "torch_cuda_float32_max_abs_diff": {
+        "output": 5.0067901611328125e-06,
+        "worst_layer": 2.6702880859375e-05
+      }
+    },
+    {
+      "file": "eeg_b2_medium.npz",
+      "modality": "eeg",
+      "variant": "plain",
+      "batch_size": 2,
+      "channels": 8,
+      "sequence_length": 800,
+      "tokens": 64,
+      "all_tokens_stored": true,
+      "dtype": "float32",
+      "seed": 20261231,
+      "size_bytes": 1414086,
+      "repeat_max_abs_diff": 0.0,
+      "torch_cuda_float32_max_abs_diff": {
+        "output": 1.0967254638671875e-05,
+        "worst_layer": 2.47955322265625e-05
+      }
+    },
+    {
+      "file": "eeg_b1_long.npz",
+      "modality": "eeg",
+      "variant": "plain",
+      "batch_size": 1,
+      "channels": 8,
+      "sequence_length": 1600,
+      "tokens": 128,
+      "all_tokens_stored": true,
+      "dtype": "float32",
+      "seed": 20261231,
+      "size_bytes": 1747508,
+      "repeat_max_abs_diff": 0.0,
+      "torch_cuda_float32_max_abs_diff": {
+        "output": 7.033348083496094e-06,
+        "worst_layer": 7.05718994140625e-05
+      }
+    },
+    {
+      "file": "eeg_b2_smoke.npz",
+      "modality": "eeg",
+      "variant": "smoke",
+      "batch_size": 2,
+      "channels": 8,
+      "sequence_length": 1600,
+      "tokens": 128,
+      "all_tokens_stored": true,
+      "dtype": "float32",
+      "seed": 20261231,
+      "size_bytes": 3488876,
+      "repeat_max_abs_diff": 0.0,
+      "torch_cuda_float32_max_abs_diff": {
+        "output": 1.1205673217773438e-05,
+        "worst_layer": 4.00543212890625e-05
+      }
+    },
+    {
+      "file": "eeg_b3_padded.npz",
+      "modality": "eeg",
+      "variant": "padded",
+      "batch_size": 3,
+      "channels": 8,
+      "sequence_length": 750,
+      "tokens": 64,
+      "all_tokens_stored": true,
+      "dtype": "float32",
+      "seed": 20261231,
+      "size_bytes": 1242438,
+      "repeat_max_abs_diff": 0.0,
+      "torch_cuda_float32_max_abs_diff": {
+        "output": 7.62939453125e-06,
+        "worst_layer": 2.47955322265625e-05
+      }
+    },
+    {
+      "file": "meg_b4_short.npz",
+      "modality": "meg",
+      "variant": "plain",
+      "batch_size": 4,
+      "channels": 8,
+      "sequence_length": 200,
+      "tokens": 16,
+      "all_tokens_stored": true,
+      "dtype": "float32",
+      "seed": 20261231,
+      "size_bytes": 647848,
+      "repeat_max_abs_diff": 0.0,
+      "torch_cuda_float32_max_abs_diff": {
+        "output": 6.139278411865234e-06,
+        "worst_layer": 4.673004150390625e-05
+      }
+    },
+    {
+      "file": "meg_b2_medium.npz",
+      "modality": "meg",
+      "variant": "plain",
+      "batch_size": 2,
+      "channels": 8,
+      "sequence_length": 800,
+      "tokens": 64,
+      "all_tokens_stored": true,
+      "dtype": "float32",
+      "seed": 20261231,
+      "size_bytes": 1415157,
+      "repeat_max_abs_diff": 0.0,
+      "torch_cuda_float32_max_abs_diff": {
+        "output": 6.556510925292969e-06,
+        "worst_layer": 5.340576171875e-05
+      }
+    },
+    {
+      "file": "meg_b1_long.npz",
+      "modality": "meg",
+      "variant": "plain",
+      "batch_size": 1,
+      "channels": 8,
+      "sequence_length": 1600,
+      "tokens": 128,
+      "all_tokens_stored": true,
+      "dtype": "float32",
+      "seed": 20261231,
+      "size_bytes": 1748539,
+      "repeat_max_abs_diff": 0.0,
+      "torch_cuda_float32_max_abs_diff": {
+        "output": 6.407499313354492e-06,
+        "worst_layer": 4.9591064453125e-05
+      }
+    },
+    {
+      "file": "meg_b2_padded.npz",
+      "modality": "meg",
+      "variant": "padded",
+      "batch_size": 2,
+      "channels": 8,
+      "sequence_length": 400,
+      "tokens": 32,
+      "all_tokens_stored": true,
+      "dtype": "float32",
+      "seed": 20261231,
+      "size_bytes": 565083,
+      "repeat_max_abs_diff": 0.0,
+      "torch_cuda_float32_max_abs_diff": {
+        "output": 5.602836608886719e-06,
+        "worst_layer": 3.24249267578125e-05
+      }
+    },
+    {
+      "file": "ieeg_b4_short.npz",
+      "modality": "ieeg",
+      "variant": "plain",
+      "batch_size": 4,
+      "channels": 8,
+      "sequence_length": 500,
+      "tokens": 16,
+      "all_tokens_stored": true,
+      "dtype": "float32",
+      "seed": 20261231,
+      "size_bytes": 682325,
+      "repeat_max_abs_diff": 0.0,
+      "torch_cuda_float32_max_abs_diff": {
+        "output": 4.5299530029296875e-06,
+        "worst_layer": 4.76837158203125e-05
+      }
+    },
+    {
+      "file": "ieeg_b2_medium.npz",
+      "modality": "ieeg",
+      "variant": "separate",
+      "batch_size": 2,
+      "channels": 8,
+      "sequence_length": 2000,
+      "tokens": 64,
+      "all_tokens_stored": true,
+      "dtype": "float32",
+      "seed": 20261231,
+      "size_bytes": 1483229,
+      "repeat_max_abs_diff": 0.0,
+      "torch_cuda_float32_max_abs_diff": {
+        "output": 5.424022674560547e-06,
+        "worst_layer": 5.53131103515625e-05
+      }
+    },
+    {
+      "file": "ieeg_b1_long.npz",
+      "modality": "ieeg",
+      "variant": "plain",
+      "batch_size": 1,
+      "channels": 8,
+      "sequence_length": 4000,
+      "tokens": 128,
+      "all_tokens_stored": true,
+      "dtype": "float32",
+      "seed": 20261231,
+      "size_bytes": 1814869,
+      "repeat_max_abs_diff": 0.0,
+      "torch_cuda_float32_max_abs_diff": {
+        "output": 5.7220458984375e-06,
+        "worst_layer": 5.14984130859375e-05
+      }
+    },
+    {
+      "file": "ieeg_b2_padded.npz",
+      "modality": "ieeg",
+      "variant": "padded",
+      "batch_size": 2,
+      "channels": 8,
+      "sequence_length": 1000,
+      "tokens": 32,
+      "all_tokens_stored": true,
+      "dtype": "float32",
+      "seed": 20261231,
+      "size_bytes": 595155,
+      "repeat_max_abs_diff": 0.0,
+      "torch_cuda_float32_max_abs_diff": {
+        "output": 7.271766662597656e-06,
+        "worst_layer": 4.9591064453125e-05
+      }
+    },
+    {
+      "file": "fnirs_b4_short.npz",
+      "modality": "fnirs",
+      "variant": "plain",
+      "batch_size": 4,
+      "channels": 16,
+      "sequence_length": 10,
+      "tokens": 8,
+      "all_tokens_stored": true,
+      "dtype": "float32",
+      "seed": 20261231,
+      "size_bytes": 352894,
+      "repeat_max_abs_diff": 0.0,
+      "torch_cuda_float32_max_abs_diff": {
+        "output": 3.2782554626464844e-06,
+        "worst_layer": 2.86102294921875e-05
+      }
+    },
+    {
+      "file": "fnirs_b2_medium.npz",
+      "modality": "fnirs",
+      "variant": "plain",
+      "batch_size": 2,
+      "channels": 16,
+      "sequence_length": 40,
+      "tokens": 32,
+      "all_tokens_stored": true,
+      "dtype": "float32",
+      "seed": 20261231,
+      "size_bytes": 625317,
+      "repeat_max_abs_diff": 0.0,
+      "torch_cuda_float32_max_abs_diff": {
+        "output": 3.3974647521972656e-06,
+        "worst_layer": 2.09808349609375e-05
+      }
+    },
+    {
+      "file": "fnirs_b1_long.npz",
+      "modality": "fnirs",
+      "variant": "plain",
+      "batch_size": 1,
+      "channels": 16,
+      "sequence_length": 80,
+      "tokens": 64,
+      "all_tokens_stored": true,
+      "dtype": "float32",
+      "seed": 20261231,
+      "size_bytes": 690454,
+      "repeat_max_abs_diff": 0.0,
+      "torch_cuda_float32_max_abs_diff": {
+        "output": 4.0084123611450195e-06,
+        "worst_layer": 2.6702880859375e-05
+      }
+    },
+    {
+      "file": "fnirs_b2_padded.npz",
+      "modality": "fnirs",
+      "variant": "padded",
+      "batch_size": 2,
+      "channels": 16,
+      "sequence_length": 20,
+      "tokens": 16,
+      "all_tokens_stored": true,
+      "dtype": "float32",
+      "seed": 20261231,
+      "size_bytes": 300418,
+      "repeat_max_abs_diff": 0.0,
+      "torch_cuda_float32_max_abs_diff": {
+        "output": 2.6226043701171875e-06,
+        "worst_layer": 4.1961669921875e-05
+      }
+    },
+    {
+      "file": "fmri_b4_short.npz",
+      "modality": "fmri",
+      "variant": "plain",
+      "batch_size": 4,
+      "channels": 91282,
+      "sequence_length": 2,
+      "tokens": 407,
+      "all_tokens_stored": false,
+      "dtype": "float32",
+      "seed": 20261231,
+      "size_bytes": 3660932,
+      "repeat_max_abs_diff": 0.0,
+      "torch_cuda_float32_max_abs_diff": {
+        "output": 7.3909759521484375e-06,
+        "worst_layer": 4.57763671875e-05
+      }
+    },
+    {
+      "file": "fmri_b2_medium.npz",
+      "modality": "fmri",
+      "variant": "padded",
+      "batch_size": 2,
+      "channels": 91282,
+      "sequence_length": 5,
+      "tokens": 1221,
+      "all_tokens_stored": false,
+      "dtype": "float32",
+      "seed": 20261231,
+      "size_bytes": 3647499,
+      "repeat_max_abs_diff": 0.0,
+      "torch_cuda_float32_max_abs_diff": {
+        "output": 7.748603820800781e-06,
+        "worst_layer": 2.86102294921875e-05
+      }
+    },
+    {
+      "file": "fmri_b1_long.npz",
+      "modality": "fmri",
+      "variant": "plain",
+      "batch_size": 1,
+      "channels": 91282,
+      "sequence_length": 16,
+      "tokens": 3256,
+      "all_tokens_stored": false,
+      "dtype": "float32",
+      "seed": 20261231,
+      "size_bytes": 5100701,
+      "repeat_max_abs_diff": 0.0,
+      "torch_cuda_float32_max_abs_diff": {
+        "output": 7.62939453125e-06,
+        "worst_layer": 1.811981201171875e-05
+      }
+    },
+    {
+      "file": "fmri_b2_cortex.npz",
+      "modality": "fmri",
+      "variant": "cortex",
+      "batch_size": 2,
+      "channels": 59412,
+      "sequence_length": 6,
+      "tokens": 1221,
+      "all_tokens_stored": false,
+      "dtype": "float32",
+      "seed": 20261231,
+      "size_bytes": 2854549,
+      "repeat_max_abs_diff": 0.0,
+      "torch_cuda_float32_max_abs_diff": {
+        "output": 8.64267349243164e-06,
+        "worst_layer": 2.7805566787719727e-05
+      }
+    }
+  ]
+}
