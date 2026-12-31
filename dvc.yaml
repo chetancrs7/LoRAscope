@@ -1,0 +1,96 @@
+# From OpenNeuro to encoder-ready tensors. Run all of it with `dvc repro` or `make data-all`.
+# docs/data.md explains the stages and how to add a condition.
+vars:
+  - conditions:
+      - eeg_oddball
+      - eeg_rest_pd
+      - fnirs_walking
+      - ieeg_visual
+      - meg_motor_skill
+
+stages:
+  # No dependency on loader.py: editing it should not fetch gigabytes again. The dataset
+  # version is fixed and checksums are verified, so the result is the same.
+  download:
+    foreach: ${conditions}
+    do:
+      cmd: python -m lorascope.data.loader --config configs/data/${item}.yaml
+      params:
+        - configs/data/${item}.yaml:
+            - dataset_id
+            - dataset_version
+            - subjects
+            - sessions
+            - include_tasks
+            - runs
+      outs:
+        - data/raw/${item}
+
+  # Continuous signals at the encoder's sampling rate, with the window positions.
+  preprocess:
+    foreach: ${conditions}
+    do:
+      cmd: python -m lorascope.data.preprocess --config configs/data/${item}.yaml
+      deps:
+        - data/raw/${item}
+        - src/lorascope/data/config.py
+        - src/lorascope/data/loader.py
+        - src/lorascope/data/preprocess.py
+      params:
+        - configs/data/${item}.yaml:
+            - modality
+            - sampling_rate
+            - window_len_sec
+            - stride_sec
+            - windows
+            - preprocessing
+      outs:
+        - data/interim/${item}
+
+  # Before tensorize, which writes one file per split. The result is outside data/processed,
+  # because DVC does not allow one stage's output inside another's.
+  split:
+    foreach: ${conditions}
+    do:
+      cmd: python -m lorascope.data.split --config configs/data/${item}.yaml
+      deps:
+        - data/interim/${item}/index.json
+        - src/lorascope/data/config.py
+        - src/lorascope/data/split.py
+      params:
+        - configs/data/${item}.yaml:
+            - subjects
+            - split
+      outs:
+        - data/splits/${item}.json
+
+  tensorize:
+    foreach: ${conditions}
+    do:
+      cmd: python -m lorascope.data.tensorize --config configs/data/${item}.yaml
+      deps:
+        - data/interim/${item}
+        - data/splits/${item}.json
+        - src/lorascope/data/config.py
+        - src/lorascope/data/tensorize.py
+      params:
+        - configs/data/${item}.yaml:
+            - dataset_id
+            - modality
+            - sampling_rate
+            - window_len_sec
+            - windows
+            - output
+      outs:
+        - data/processed/${item}
+
+  manifest:
+    cmd: python -m lorascope.data.manifest --configs configs/data/*.yaml
+    deps:
+      - configs/data
+      - data/processed
+      - data/splits
+      - src/lorascope/data/config.py
+      - src/lorascope/data/manifest.py
+    outs:
+      - data/manifest.json

@@ -1,0 +1,7 @@
+# The adapter that the reference's own benchmark code uses, without its dropout.
+# lorascope.lora.LoRAConfig describes every setting, and docs/lora.md explains them.
+rank: 8
+alpha: 16.0
+dropout: 0.0
+target_modules: [wq, wk, wv, wo]
+use_rslora: false

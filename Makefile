@@ -4,7 +4,8 @@
 SHELL := /bin/sh
 PYTHON ?= python
 
-.PHONY: lint format test test-gpu parity clean env-info check-env
+.PHONY: lint format test test-gpu parity clean env-info check-env \
+	data-download data-preprocess data-split data-tensorize data-manifest data-all data-check
 
 lint: check-env
 	$(PYTHON) -m ruff check src tests scripts
@@ -24,6 +25,17 @@ test-gpu: check-env
 
 parity: check-env
 	LORASCOPE_REQUIRE=weights $(PYTHON) -m pytest -m parity
+
+# The data pipeline (docs/data.md). Each target also runs the earlier stages that are out of
+# date, and none that is up to date.
+data-download data-preprocess data-split data-tensorize data-manifest: check-env
+	dvc repro $(@:data-%=%)
+
+data-all: check-env
+	dvc repro
+
+data-check: check-env
+	$(PYTHON) -m lorascope.data.manifest --validate
 
 clean: check-env
 	rm -rf build dist htmlcov .coverage .coverage.* .pytest_cache .mypy_cache .ruff_cache .hypothesis

@@ -64,3 +64,100 @@ Notes for later phases:
   checksum test now rejects the current versions. The versions from 2026-12-01 are still on
   the server and pass it. They are already in place on this machine.
 - **ONNX exports:** the files in `~/refs/onnx/` have fixed input shapes.
+
+## Phase 4: data pipeline (2026-12-31)
+
+Branch: `feat/data-pipeline`
+
+Created:
+
+- `src/lorascope/data/`: download, preprocessing, splits, tensors and the manifest
+- `configs/data/`: the settings of five conditions
+- `dvc.yaml` and `dvc.lock`: 5 stages, 4 of them once per condition, so 21 in total
+- Tests of shapes, leakage, determinism and the manifest, and of the encoder on every
+  condition
+- `docs/data.md`
+
+| Condition | Dataset | People | Windows | Raw | Processed |
+|---|---|--:|--:|--:|--:|
+| `eeg_oddball` | ds003061 1.1.2 | 5 | 11,137 | 948 MB | 526 MB |
+| `eeg_rest_pd` | ds002778 1.0.5 | 5 | 241 | 124 MB | 46 MB |
+| `fnirs_walking` | ds008544 1.0.0 | 5 | 496 | 425 MB | 56 MB |
+| `ieeg_visual` | ds004194 3.0.0 | 5 | 648 | 424 MB | 121 MB |
+| `meg_motor_skill` | ds006502 1.0.0 | 5 | 374 | 2,241 MB | 604 MB |
+| Total | | 25 | 12,896 | 4,162 MB | 1,353 MB |
+
+The interim files take another 1,481 MB. No condition failed.
+
+Decisions:
+
+- **Same preprocessing as in pretraining:** with matching settings, the signals equal those of
+  the reference's own processor exactly. `docs/data.md` lists the chosen differences.
+- **Splits before tensors:** one file is written per split, so the split must come first.
+  Split files are in `data/splits/`, because DVC does not allow one stage's output inside
+  another's.
+- **`data/` is not in `.dvcignore`:** DVC refuses outputs that it is told to ignore. Git
+  ignores the folder.
+- **Dropped candidates:** datasets that the encoder was pretrained on, fMRI, which MNE cannot
+  read, and datasets with inconsistent channel names or flat sensor maps.
+
+Problems found in the datasets:
+
+- **ds002778:** the recordings of pd6 and pd16 on medication are already filtered. Neither
+  person is used.
+- **ds004194, ds006502:** the names in the recordings and in `channels.tsv` differ in spelling,
+  but not in order. The setting `rename_channels` allows this.
+- **ds006502:** mne-bids marks eye-tracker channels in a way that MNE cannot handle, so they
+  are dropped first.
+- **ds008544:** the sensor positions are in another frame than MNE expects. The landmarks in
+  the files correct this.
+
+Notes for later phases:
+
+- **Validation and test sets are one person each.** Consider cross-validation over people
+  before drawing conclusions from the scores.
+- **MEG windows are long:** 272 sensors for 8 s give 4,352 tokens per window, against 128 to
+  1,520 for the other conditions.
+
+## Phase 5: LoRA layers (2026-12-31)
+
+Branch: `feat/lora-layers`
+
+Created:
+
+- `src/lorascope/lora/`: the settings, the layer, injection and the adapter registry
+- `configs/lora/`: a default and one file per condition
+- Property-based tests of the layer, unit tests of injection and adapters, and integration
+  tests on the released weights with real recordings
+- `docs/lora.md`
+
+Result: with a new adapter, the output equals the frozen encoder's exactly for all five
+conditions, on the GPU. A saved and reloaded adapter gives the same output exactly.
+
+**Not met: "LoRA adds less than 1% of the parameters".** Rank 8 on the attention layers adds
+49,152. That is 0.11% of the published encoder, but 2.6% to 3.1% of the part that one modality
+uses, except for fMRI. The rank stays at 8, as specified. Rank 2 would be below 1%.
+
+Changes to the Phase 3 encoder:
+
+- **`lora_targets()` also lists `input/patch_projection`.** The condition configs target it, and
+  targets must come from this method. After injection it lists only the wrapped layers.
+- **`Encoder.copy()` is new.** Injection needs it to leave the original unmodified.
+
+Decisions:
+
+- **Built from scratch:** neither PEFT nor loralib is used.
+- **No convolutional LoRA layer:** the patch projection ends in a `Dense` layer, which is the
+  part that is adapted.
+- **Extra fields in `adapter.json`:** the modality and the model revision, so that an adapter
+  cannot be applied to an encoder it does not fit.
+- **Test helpers:** the small random encoder moved to `tests/small_encoder.py`, because two test
+  files use it now.
+
+Notes for later phases:
+
+- **Dropout needs a training mode.** The methods of `Encoder` always run in inference mode, so
+  the dropout of 0.1 in the condition configs has no effect through them. Phase 6 has to add a
+  `training` argument or call `encoder.model(inputs, training=True)`.
+- **Use `encoder.model.trainable_variables` for gradients.** `tape.watched_variables()` also
+  lists the frozen weights.

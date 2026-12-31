@@ -1,0 +1,35 @@
+name: eeg_rest_pd
+description: Resting-state EEG of people with Parkinson's disease, on and off medication
+dataset_id: ds002778
+dataset_version: "1.0.5"
+licence: CC0
+population: adults with Parkinson's disease
+
+# The first five people whose recordings are all raw. According to participants.tsv, the files
+# of pd6 and pd16 on medication are not: they were filtered before publication.
+subjects: ["pd3", "pd5", "pd9", "pd11", "pd12"]
+sessions: ["off", "on"]  # quoted: plain off and on are booleans in YAML
+include_tasks: ["rest"]
+runs: null
+
+modality: eeg
+sampling_rate: 200
+window_len_sec: 8
+stride_sec: 8
+windows:
+  - {task: rest, session: "off", label: off_medication}
+  - {task: rest, session: "on", label: on_medication}
+
+preprocessing:
+  bandpass: [0.1, 75.0]
+  notch_hz: [50, 60]
+  reference: average
+  montage: colin27_1005
+  rename_channels: false
+  drop_bads: false
+  # External electrodes, which channels.tsv lists as EEG
+  drop_channels: ["EXG1", "EXG2", "EXG3", "EXG4", "EXG5", "EXG6", "EXG7", "EXG8"]
+  clip: 20
+
+split: {method: subject, train: 0.7, val: 0.15, test: 0.15, seed: 42, label_tolerance: 0.1}
+output: {dir: data/processed/eeg_rest_pd, format: npz}

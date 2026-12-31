@@ -1,0 +1,8 @@
+[core]
+    analytics = false
+    check_update = false
+    remote = local
+[cache]
+    type = "reflink,hardlink,copy"
+['remote "local"']
+    url = /home/user/refs/dvc-remote
