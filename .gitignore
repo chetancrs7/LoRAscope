@@ -1,0 +1,58 @@
+# Model weights: never commit. The leading slash limits the rule to the top-level folder.
+/weights/*
+!/weights/.gitkeep
+*.safetensors
+*.ckpt
+*.pt
+*.pth
+*.keras
+*.h5
+
+# Datasets: DVC-tracked later. The leading slash matters here: a plain "data/" would also
+# ignore src/lorascope/data/ and configs/data/.
+/data/*
+!/data/.gitkeep
+
+# Small golden tensors belong in Git, whatever their format.
+!/tests/fixtures/**
+
+# MLflow local store and run outputs
+mlruns/
+mlartifacts/
+mlflow.db
+outputs/
+multirun/
+artifacts/
+
+# Python caches
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+.coverage
+.coverage.*
+htmlcov/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Notebooks are scratch only
+.ipynb_checkpoints/
+notebooks/*.ipynb
+
+# Secrets
+.env
+*.env
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# Builds
+build/
+dist/
+*.egg-info/
