@@ -1,0 +1,46 @@
+# @package _global_
+# The settings that all training runs share. docs/training.md explains them.
+# Run one of the files next to this one, or this file with condition=<name>.
+defaults:
+  - /data: ???        # chosen by condition=<name>; Hydra cannot read ${condition} here
+  - /lora: ${data}    # the file in configs/lora with the same name
+  - _self_
+
+condition: ${data.name}
+seed: 42
+max_steps: 2000
+batch_size: 16
+optimizer: adamw
+lr: 1e-4
+weight_decay: 0.01
+warmup_steps: 50
+grad_clip_norm: 1.0
+precision: float32          # the encoder does not support mixed_float16
+eval_every_steps: 100
+save_every_steps: 500
+keep_last_k: null           # null keeps every checkpoint
+checkpoint_dir: outputs/checkpoints/${condition}/${now:%Y%m%d-%H%M%S}
+encoder_weights: ${oc.env:LORASCOPE_WEIGHTS,"~/refs/weights/universal-brain-xtiny-npz/encoder.npz"}
+
+objective:
+  _target_: lorascope.training.objectives.MaskedReconstruction
+  mask_ratio: 0.35
+  mask_strategy: contiguous_blocks   # random | contiguous_blocks
+  block_tokens: 4                    # length of a block, in time patches of one channel
+  loss: mse                          # mse | smooth_l1
+  space: latent_space                # latent_space | input_space
+
+aux_head: null              # or {lr: 1e-3}: a diagnostic classifier that never affects LoRA
+
+tracking:
+  backend: mlflow
+  tracking_uri: file:./mlruns
+  experiment_name: lorascope/${condition}
+  run_name: ${condition}-r${lora.rank}-a${lora.alpha}-s${seed}
+  log_model: true
+  register_model: true
+  register_name: lorascope-${condition}
+  register_alias: newest    # MLflow reserves the alias "latest"
+  extra_aliases: []
+
+probe_slots: []             # Phase 7 fills this

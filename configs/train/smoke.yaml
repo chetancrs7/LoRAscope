@@ -1,0 +1,17 @@
+# @package _global_
+# A 20-step run on the smallest condition, to check that everything works (make train-smoke).
+# It has its own experiment and model name, so it never replaces a trained adapter.
+defaults:
+  - eeg_rest_pd
+  - _self_
+
+max_steps: 20
+warmup_steps: 5
+eval_every_steps: 10
+save_every_steps: 10
+checkpoint_dir: outputs/checkpoints/smoke/${now:%Y%m%d-%H%M%S}
+
+tracking:
+  experiment_name: lorascope/smoke
+  run_name: smoke-${condition}-s${seed}
+  register_name: lorascope-smoke

@@ -1,0 +1,10 @@
+# @package _global_
+# Trains an adapter for configs/data/meg_motor_skill.yaml. All other settings are in base.yaml.
+defaults:
+  - base
+  - override /data: meg_motor_skill
+  - _self_
+
+condition: meg_motor_skill
+batch_size: 1
+max_steps: 1000

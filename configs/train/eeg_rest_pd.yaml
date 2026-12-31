@@ -1,0 +1,10 @@
+# @package _global_
+# Trains an adapter for configs/data/eeg_rest_pd.yaml. All other settings are in base.yaml.
+defaults:
+  - base
+  - override /data: eeg_rest_pd
+  - _self_
+
+condition: eeg_rest_pd
+batch_size: 16
+max_steps: 1000

@@ -1,0 +1,10 @@
+# @package _global_
+# Trains an adapter for configs/data/ieeg_visual.yaml. All other settings are in base.yaml.
+defaults:
+  - base
+  - override /data: ieeg_visual
+  - _self_
+
+condition: ieeg_visual
+batch_size: 16
+max_steps: 1000
