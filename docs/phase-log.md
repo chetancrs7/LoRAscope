@@ -175,9 +175,9 @@ Created:
 - Tests of the settings, the masks, the training loop, repeated runs, resuming and the registry
 - `docs/training.md`
 
-Result: 1,000 steps on `eeg_rest_pd` lower the validation loss from 1.87 to 0.67, on a subject
-that is not in the training data. The other four conditions have run for a few steps only, to
-measure memory and speed. Two smoke runs with one seed give identical metrics on the GPU, and so
+Result: one adapter per condition is trained and registered as version 1. The validation losses end
+at 0.31 to 0.67, and all are well below those of a mean guess (0.71 to 1.31). The table is in
+[training.md](training.md#results). Two smoke runs with one seed give identical metrics on the GPU, and so
 does a run that is interrupted and resumed.
 
 Changes to earlier phases:
@@ -203,8 +203,11 @@ Decisions that differ from the plan:
 
 Notes for later phases:
 
-- **Validation has a single subject.** A lower loss on it is weak evidence of a better adapter.
-- **`eeg_rest_pd` stops improving at about 600 steps.** The length of the other runs is a guess.
+- **Validation has a single subject per condition.** A lower loss on it is weak evidence of a better adapter.
+- **The number of steps is a guess.** All losses are flat at the end, but the learning rate falls to
+  zero there, so longer runs might still help.
+- **The adapters are only on the machine that trained them,** in `mlruns/` and `outputs/`. Git
+  ignores both folders.
 - **The auxiliary head stays near chance on `eeg_rest_pd`** (accuracy 0.52, AUC 0.63 on 46
   windows of one subject). Phase 7 should not expect the labels to be easy to read.
 - **Probes are callbacks.** They can use the frozen and the adapted encoder of the trainer.

@@ -81,9 +81,25 @@ be read from the neighbouring patches. `random` hides single tokens.
 The validation loss uses the same masks at every evaluation. Its value at step 0 is that of the
 frozen encoder, so it shows what the adapter adds.
 
-**Example:** in 1,000 steps on `eeg_rest_pd`, the validation loss fell from 1.87 to 0.67. For
-comparison, always answering with the mean output would give about 1.31. The validation subject is
-not in the training data. After step 600 the loss changed by less than 1%.
+## Results
+
+Validation losses of one run per condition, with the settings in `configs/train/`, seed 42 and the
+code of commit `281709f`. The mean guess always answers with the mean output for the hidden tokens.
+
+| Condition | Steps | Before training | Mean guess | After training | Time |
+|---|--:|--:|--:|--:|--:|
+| `eeg_rest_pd` | 1,000 | 1.872 | 1.301 | 0.673 | 5.8 min |
+| `eeg_oddball` | 2,000 | 1.607 | 0.962 | 0.628 | 10.7 min |
+| `fnirs_walking` | 1,000 | 0.775 | 0.715 | 0.306 | 7.2 min |
+| `ieeg_visual` | 1,000 | 1.716 | 0.773 | 0.447 | 6.3 min |
+| `meg_motor_skill` | 1,000 | 1.894 | 1.312 | 0.595 | 13.3 min |
+
+- **Weak evidence:** each condition has a single validation subject, who is not in the training
+  data, and a single seed. A lower loss does not prove a better adapter.
+- **Length of the runs:** all five losses are flat at the end. The learning rate falls to zero by
+  then, so this does not show whether longer runs would help.
+- **Between conditions,** the losses cannot be compared, because the targets vary by different
+  amounts. Compare each one with its mean guess.
 
 ## What is recorded
 
