@@ -1,0 +1,845 @@
+schema: '2.0'
+stages:
+  download@ieeg_visual:
+    cmd: python -m lorascope.data.loader --config configs/data/ieeg_visual.yaml
+    params:
+      configs/data/ieeg_visual.yaml:
+        dataset_id: ds004194
+        dataset_version: 3.0.0
+        include_tasks:
+        - spatialpattern
+        runs:
+        sessions:
+        subjects:
+        - p01
+        - p02
+        - p05
+        - p06
+        - p08
+    outs:
+    - path: data/raw/ieeg_visual
+      hash: md5
+      md5: c4d20cea76547515700df7558fa11ca3.dir
+      size: 423607539
+      nfiles: 130
+  download@eeg_rest_pd:
+    cmd: python -m lorascope.data.loader --config configs/data/eeg_rest_pd.yaml
+    params:
+      configs/data/eeg_rest_pd.yaml:
+        dataset_id: ds002778
+        dataset_version: 1.0.5
+        include_tasks:
+        - rest
+        runs:
+        sessions:
+        - off
+        - on
+        subjects:
+        - pd3
+        - pd5
+        - pd9
+        - pd11
+        - pd12
+    outs:
+    - path: data/raw/eeg_rest_pd
+      hash: md5
+      md5: a1a74a01c2e231b2dcb45b0c8ca89ef5.dir
+      size: 123961615
+      nfiles: 66
+  download@fnirs_walking:
+    cmd: python -m lorascope.data.loader --config 
+      configs/data/fnirs_walking.yaml
+    params:
+      configs/data/fnirs_walking.yaml:
+        dataset_id: ds008544
+        dataset_version: 1.0.0
+        include_tasks:
+        - SITTING
+        - WALKING
+        runs:
+        sessions:
+        subjects:
+        - '01'
+        - '02'
+        - '03'
+        - '04'
+        - '05'
+    outs:
+    - path: data/raw/fnirs_walking
+      hash: md5
+      md5: 23c53a06df5b1e59daec10e3ce340ba6.dir
+      size: 425205864
+      nfiles: 55
+  download@meg_motor_skill:
+    cmd: python -m lorascope.data.loader --config 
+      configs/data/meg_motor_skill.yaml
+    params:
+      configs/data/meg_motor_skill.yaml:
+        dataset_id: ds006502
+        dataset_version: 1.0.0
+        include_tasks:
+        - rest
+        - retest
+        runs:
+          rest:
+          - '1'
+          retest:
+          - '2'
+        sessions:
+        - meg2
+        subjects:
+        - '01'
+        - '03'
+        - '04'
+        - '05'
+        - '06'
+    outs:
+    - path: data/raw/meg_motor_skill
+      hash: md5
+      md5: 2f0c3aa1ebae97e2eedb5d8cb32a9845.dir
+      size: 2241474594
+      nfiles: 128
+  preprocess@eeg_rest_pd:
+    cmd: python -m lorascope.data.preprocess --config 
+      configs/data/eeg_rest_pd.yaml
+    deps:
+    - path: data/raw/eeg_rest_pd
+      hash: md5
+      md5: a1a74a01c2e231b2dcb45b0c8ca89ef5.dir
+      size: 123961615
+      nfiles: 66
+    - path: src/lorascope/data/config.py
+      hash: md5
+      md5: e974e7bf87f8e6eff79a2e1b0f4667f2
+      size: 7588
+    - path: src/lorascope/data/loader.py
+      hash: md5
+      md5: f445f0bfef077c81a253f4d234e0652b
+      size: 3433
+    - path: src/lorascope/data/preprocess.py
+      hash: md5
+      md5: 4ea8f93b2b99f1adaaaa4ac4012a3560
+      size: 16566
+    params:
+      configs/data/eeg_rest_pd.yaml:
+        modality: eeg
+        preprocessing:
+          bandpass:
+          - 0.1
+          - 75.0
+          notch_hz:
+          - 50
+          - 60
+          reference: average
+          montage: colin27_1005
+          rename_channels: false
+          drop_bads: false
+          drop_channels:
+          - EXG1
+          - EXG2
+          - EXG3
+          - EXG4
+          - EXG5
+          - EXG6
+          - EXG7
+          - EXG8
+          clip: 20
+        sampling_rate: 200
+        stride_sec: 8
+        window_len_sec: 8
+        windows:
+        - task: rest
+          session: off
+          label: off_medication
+        - task: rest
+          session: on
+          label: on_medication
+    outs:
+    - path: data/interim/eeg_rest_pd
+      hash: md5
+      md5: 50680fab5bd152923cede5e943d0f972.dir
+      size: 50368048
+      nfiles: 11
+  download@eeg_oddball:
+    cmd: python -m lorascope.data.loader --config configs/data/eeg_oddball.yaml
+    params:
+      configs/data/eeg_oddball.yaml:
+        dataset_id: ds003061
+        dataset_version: 1.1.2
+        include_tasks:
+        - P300
+        runs:
+        sessions:
+        subjects:
+        - '001'
+        - '002'
+        - '003'
+        - '004'
+        - '005'
+    outs:
+    - path: data/raw/eeg_oddball
+      hash: md5
+      md5: 2b73208a405ba134c76086403230415b.dir
+      size: 947995488
+      nfiles: 111
+  preprocess@fnirs_walking:
+    cmd: python -m lorascope.data.preprocess --config 
+      configs/data/fnirs_walking.yaml
+    deps:
+    - path: data/raw/fnirs_walking
+      hash: md5
+      md5: 23c53a06df5b1e59daec10e3ce340ba6.dir
+      size: 425205864
+      nfiles: 55
+    - path: src/lorascope/data/config.py
+      hash: md5
+      md5: e974e7bf87f8e6eff79a2e1b0f4667f2
+      size: 7588
+    - path: src/lorascope/data/loader.py
+      hash: md5
+      md5: f445f0bfef077c81a253f4d234e0652b
+      size: 3433
+    - path: src/lorascope/data/preprocess.py
+      hash: md5
+      md5: 4ea8f93b2b99f1adaaaa4ac4012a3560
+      size: 16566
+    params:
+      configs/data/fnirs_walking.yaml:
+        modality: fnirs
+        preprocessing:
+          bandpass:
+          - 0.01
+          - 0.5
+          notch_hz: []
+          min_distance_m: 0.02
+          max_distance_m:
+          partial_pathlength_factor: 0.1
+          motion_correction: tddr
+          rename_channels: false
+          drop_bads: false
+          drop_channels: []
+          clip: 5
+        sampling_rate: 5
+        stride_sec: 16
+        window_len_sec: 16
+        windows:
+        - task: SITTING
+          label: sitting
+          offset_sec: 5
+        - task: WALKING
+          label: walking
+          offset_sec: 5
+    outs:
+    - path: data/interim/fnirs_walking
+      hash: md5
+      md5: 8646b37d1d780c5bc1b305de5a7f1d55.dir
+      size: 61780583
+      nfiles: 11
+  preprocess@eeg_oddball:
+    cmd: python -m lorascope.data.preprocess --config 
+      configs/data/eeg_oddball.yaml
+    deps:
+    - path: data/raw/eeg_oddball
+      hash: md5
+      md5: 2b73208a405ba134c76086403230415b.dir
+      size: 947995488
+      nfiles: 111
+    - path: src/lorascope/data/config.py
+      hash: md5
+      md5: e974e7bf87f8e6eff79a2e1b0f4667f2
+      size: 7588
+    - path: src/lorascope/data/loader.py
+      hash: md5
+      md5: f445f0bfef077c81a253f4d234e0652b
+      size: 3433
+    - path: src/lorascope/data/preprocess.py
+      hash: md5
+      md5: 4ea8f93b2b99f1adaaaa4ac4012a3560
+      size: 16566
+    params:
+      configs/data/eeg_oddball.yaml:
+        modality: eeg
+        preprocessing:
+          bandpass:
+          - 0.1
+          - 75.0
+          notch_hz:
+          - 50
+          - 60
+          reference: average
+          montage: colin27_1005
+          rename_channels: false
+          drop_bads: false
+          drop_channels: []
+          clip: 20
+        sampling_rate: 200
+        stride_sec: 1
+        window_len_sec: 1
+        windows:
+        - task: P300
+          event_column: value
+          event_labels:
+            standard: standard
+            oddball: oddball
+            oddball_with_reponse: oddball
+            noise: distractor
+            noise_with_reponse: distractor
+    outs:
+    - path: data/interim/eeg_oddball
+      hash: md5
+      md5: 0f6acb595572a7f7d567205fe7d60018.dir
+      size: 579398001
+      nfiles: 16
+  preprocess@ieeg_visual:
+    cmd: python -m lorascope.data.preprocess --config 
+      configs/data/ieeg_visual.yaml
+    deps:
+    - path: data/raw/ieeg_visual
+      hash: md5
+      md5: c4d20cea76547515700df7558fa11ca3.dir
+      size: 423607539
+      nfiles: 130
+    - path: src/lorascope/data/config.py
+      hash: md5
+      md5: e974e7bf87f8e6eff79a2e1b0f4667f2
+      size: 7588
+    - path: src/lorascope/data/loader.py
+      hash: md5
+      md5: f445f0bfef077c81a253f4d234e0652b
+      size: 3433
+    - path: src/lorascope/data/preprocess.py
+      hash: md5
+      md5: 4ea8f93b2b99f1adaaaa4ac4012a3560
+      size: 16566
+    params:
+      configs/data/ieeg_visual.yaml:
+        modality: ieeg
+        preprocessing:
+          bandpass:
+          - 0.1
+          - 200.0
+          notch_hz:
+          - 50
+          - 60
+          reference: average
+          position_scale: 4.348
+          rename_channels: true
+          drop_bads: true
+          drop_channels: []
+          clip: 20
+        sampling_rate: 500
+        stride_sec: 1
+        window_len_sec: 1
+        windows:
+        - task: spatialpattern
+          event_column: trial_name
+          event_labels:
+            CIRCULAR: circular
+            GRATING: grating
+            PLAID: plaid
+            CRF-1: contrast
+            CRF-2: contrast
+            CRF-3: contrast
+            CRF-4: contrast
+            CRF-5: contrast
+            SPARSITY-1: sparsity
+            SPARSITY-2: sparsity
+            SPARSITY-3: sparsity
+            SPARSITY-4: sparsity
+    outs:
+    - path: data/interim/ieeg_visual
+      hash: md5
+      md5: 5e7aa4e5c8f563060a1589a9427780f4.dir
+      size: 226578697
+      nfiles: 19
+  preprocess@meg_motor_skill:
+    cmd: python -m lorascope.data.preprocess --config 
+      configs/data/meg_motor_skill.yaml
+    deps:
+    - path: data/raw/meg_motor_skill
+      hash: md5
+      md5: 2f0c3aa1ebae97e2eedb5d8cb32a9845.dir
+      size: 2241474594
+      nfiles: 128
+    - path: src/lorascope/data/config.py
+      hash: md5
+      md5: e974e7bf87f8e6eff79a2e1b0f4667f2
+      size: 7588
+    - path: src/lorascope/data/loader.py
+      hash: md5
+      md5: f445f0bfef077c81a253f4d234e0652b
+      size: 3433
+    - path: src/lorascope/data/preprocess.py
+      hash: md5
+      md5: 4ea8f93b2b99f1adaaaa4ac4012a3560
+      size: 16566
+    params:
+      configs/data/meg_motor_skill.yaml:
+        modality: meg
+        preprocessing:
+          bandpass:
+          - 0.1
+          - 75.0
+          notch_hz:
+          - 50
+          - 60
+          gradient_compensation: 3
+          rename_channels: true
+          drop_bads: false
+          drop_channels: []
+          clip: 20
+        sampling_rate: 200
+        stride_sec: 8
+        window_len_sec: 8
+        windows:
+        - task: rest
+          label: rest
+        - task: retest
+          event_column: event_type
+          event_labels:
+            StartPractice: typing
+            StartRest: break
+          block_sec: 10
+          stride_sec: 2
+    outs:
+    - path: data/interim/meg_motor_skill
+      hash: md5
+      md5: f2599218b74fe1dfecc6b2da42b61ec5.dir
+      size: 562836782
+      nfiles: 11
+  split@eeg_oddball:
+    cmd: python -m lorascope.data.split --config configs/data/eeg_oddball.yaml
+    deps:
+    - path: data/interim/eeg_oddball/index.json
+      hash: md5
+      md5: dac0fb9da3fccb0f6ab63e9d23086cfb
+      size: 4795
+    - path: src/lorascope/data/config.py
+      hash: md5
+      md5: e974e7bf87f8e6eff79a2e1b0f4667f2
+      size: 7588
+    - path: src/lorascope/data/split.py
+      hash: md5
+      md5: fb5c405a8fd6a98436e12bbdd63c09d2
+      size: 4736
+    params:
+      configs/data/eeg_oddball.yaml:
+        split:
+          method: subject
+          train: 0.7
+          val: 0.15
+          test: 0.15
+          seed: 42
+          label_tolerance: 0.1
+        subjects:
+        - '001'
+        - '002'
+        - '003'
+        - '004'
+        - '005'
+    outs:
+    - path: data/splits/eeg_oddball.json
+      hash: md5
+      md5: 671198d1b5a39686bab84fd50a540c32
+      size: 1127
+  split@eeg_rest_pd:
+    cmd: python -m lorascope.data.split --config configs/data/eeg_rest_pd.yaml
+    deps:
+    - path: data/interim/eeg_rest_pd/index.json
+      hash: md5
+      md5: 4f8107e1610e9e2560d16a8f8a6223b4
+      size: 2768
+    - path: src/lorascope/data/config.py
+      hash: md5
+      md5: e974e7bf87f8e6eff79a2e1b0f4667f2
+      size: 7588
+    - path: src/lorascope/data/split.py
+      hash: md5
+      md5: fb5c405a8fd6a98436e12bbdd63c09d2
+      size: 4736
+    params:
+      configs/data/eeg_rest_pd.yaml:
+        split:
+          method: subject
+          train: 0.7
+          val: 0.15
+          test: 0.15
+          seed: 42
+          label_tolerance: 0.1
+        subjects:
+        - pd3
+        - pd5
+        - pd9
+        - pd11
+        - pd12
+    outs:
+    - path: data/splits/eeg_rest_pd.json
+      hash: md5
+      md5: af77bcd5b9f4c1136073be59bd97f036
+      size: 1008
+  split@fnirs_walking:
+    cmd: python -m lorascope.data.split --config configs/data/fnirs_walking.yaml
+    deps:
+    - path: data/interim/fnirs_walking/index.json
+      hash: md5
+      md5: 8ad09be4fd43187aa1f79c9d75fdc3e4
+      size: 2707
+    - path: src/lorascope/data/config.py
+      hash: md5
+      md5: e974e7bf87f8e6eff79a2e1b0f4667f2
+      size: 7588
+    - path: src/lorascope/data/split.py
+      hash: md5
+      md5: fb5c405a8fd6a98436e12bbdd63c09d2
+      size: 4736
+    params:
+      configs/data/fnirs_walking.yaml:
+        split:
+          method: subject
+          train: 0.7
+          val: 0.15
+          test: 0.15
+          seed: 42
+          label_tolerance: 0.1
+        subjects:
+        - '01'
+        - '02'
+        - '03'
+        - '04'
+        - '05'
+    outs:
+    - path: data/splits/fnirs_walking.json
+      hash: md5
+      md5: e588013606a9f8a264b261e4e63f994c
+      size: 1018
+  split@ieeg_visual:
+    cmd: python -m lorascope.data.split --config configs/data/ieeg_visual.yaml
+    deps:
+    - path: data/interim/ieeg_visual/index.json
+      hash: md5
+      md5: 0be9f652e3aa373716fada205c796c1b
+      size: 7401
+    - path: src/lorascope/data/config.py
+      hash: md5
+      md5: e974e7bf87f8e6eff79a2e1b0f4667f2
+      size: 7588
+    - path: src/lorascope/data/split.py
+      hash: md5
+      md5: fb5c405a8fd6a98436e12bbdd63c09d2
+      size: 4736
+    params:
+      configs/data/ieeg_visual.yaml:
+        split:
+          method: subject
+          train: 0.7
+          val: 0.15
+          test: 0.15
+          seed: 42
+          label_tolerance: 0.1
+        subjects:
+        - p01
+        - p02
+        - p05
+        - p06
+        - p08
+    outs:
+    - path: data/splits/ieeg_visual.json
+      hash: md5
+      md5: 75b40d2b93874cd3d37e569fba92d205
+      size: 1179
+  split@meg_motor_skill:
+    cmd: python -m lorascope.data.split --config 
+      configs/data/meg_motor_skill.yaml
+    deps:
+    - path: data/interim/meg_motor_skill/index.json
+      hash: md5
+      md5: 0ac10caef87d6cbd7fb3490eddbf380d
+      size: 2874
+    - path: src/lorascope/data/config.py
+      hash: md5
+      md5: e974e7bf87f8e6eff79a2e1b0f4667f2
+      size: 7588
+    - path: src/lorascope/data/split.py
+      hash: md5
+      md5: fb5c405a8fd6a98436e12bbdd63c09d2
+      size: 4736
+    params:
+      configs/data/meg_motor_skill.yaml:
+        split:
+          method: subject
+          train: 0.7
+          val: 0.15
+          test: 0.15
+          seed: 42
+          label_tolerance: 0.1
+        subjects:
+        - '01'
+        - '03'
+        - '04'
+        - '05'
+        - '06'
+    outs:
+    - path: data/splits/meg_motor_skill.json
+      hash: md5
+      md5: 2ed93b7294a85ea9bcc98a47350e2be2
+      size: 1068
+  tensorize@eeg_oddball:
+    cmd: python -m lorascope.data.tensorize --config 
+      configs/data/eeg_oddball.yaml
+    deps:
+    - path: data/interim/eeg_oddball
+      hash: md5
+      md5: 0f6acb595572a7f7d567205fe7d60018.dir
+      size: 579398001
+      nfiles: 16
+    - path: data/splits/eeg_oddball.json
+      hash: md5
+      md5: 671198d1b5a39686bab84fd50a540c32
+      size: 1127
+    - path: src/lorascope/data/config.py
+      hash: md5
+      md5: e974e7bf87f8e6eff79a2e1b0f4667f2
+      size: 7588
+    - path: src/lorascope/data/tensorize.py
+      hash: md5
+      md5: ca4ee7b3b5fb084804f3c3943cd1899d
+      size: 5973
+    params:
+      configs/data/eeg_oddball.yaml:
+        dataset_id: ds003061
+        modality: eeg
+        output:
+          dir: data/processed/eeg_oddball
+          format: npz
+        sampling_rate: 200
+        window_len_sec: 1
+        windows:
+        - task: P300
+          event_column: value
+          event_labels:
+            standard: standard
+            oddball: oddball
+            oddball_with_reponse: oddball
+            noise: distractor
+            noise_with_reponse: distractor
+    outs:
+    - path: data/processed/eeg_oddball
+      hash: md5
+      md5: 5950a3d4b4843ec6476f2983a7b92239.dir
+      size: 526231970
+      nfiles: 3
+  tensorize@eeg_rest_pd:
+    cmd: python -m lorascope.data.tensorize --config 
+      configs/data/eeg_rest_pd.yaml
+    deps:
+    - path: data/interim/eeg_rest_pd
+      hash: md5
+      md5: 50680fab5bd152923cede5e943d0f972.dir
+      size: 50368048
+      nfiles: 11
+    - path: data/splits/eeg_rest_pd.json
+      hash: md5
+      md5: af77bcd5b9f4c1136073be59bd97f036
+      size: 1008
+    - path: src/lorascope/data/config.py
+      hash: md5
+      md5: e974e7bf87f8e6eff79a2e1b0f4667f2
+      size: 7588
+    - path: src/lorascope/data/tensorize.py
+      hash: md5
+      md5: ca4ee7b3b5fb084804f3c3943cd1899d
+      size: 5973
+    params:
+      configs/data/eeg_rest_pd.yaml:
+        dataset_id: ds002778
+        modality: eeg
+        output:
+          dir: data/processed/eeg_rest_pd
+          format: npz
+        sampling_rate: 200
+        window_len_sec: 8
+        windows:
+        - task: rest
+          session: off
+          label: off_medication
+        - task: rest
+          session: on
+          label: on_medication
+    outs:
+    - path: data/processed/eeg_rest_pd
+      hash: md5
+      md5: 97a35aef2b09fc6b829dfd28deb188c5.dir
+      size: 45732956
+      nfiles: 3
+  tensorize@fnirs_walking:
+    cmd: python -m lorascope.data.tensorize --config 
+      configs/data/fnirs_walking.yaml
+    deps:
+    - path: data/interim/fnirs_walking
+      hash: md5
+      md5: 8646b37d1d780c5bc1b305de5a7f1d55.dir
+      size: 61780583
+      nfiles: 11
+    - path: data/splits/fnirs_walking.json
+      hash: md5
+      md5: e588013606a9f8a264b261e4e63f994c
+      size: 1018
+    - path: src/lorascope/data/config.py
+      hash: md5
+      md5: e974e7bf87f8e6eff79a2e1b0f4667f2
+      size: 7588
+    - path: src/lorascope/data/tensorize.py
+      hash: md5
+      md5: ca4ee7b3b5fb084804f3c3943cd1899d
+      size: 5973
+    params:
+      configs/data/fnirs_walking.yaml:
+        dataset_id: ds008544
+        modality: fnirs
+        output:
+          dir: data/processed/fnirs_walking
+          format: npz
+        sampling_rate: 5
+        window_len_sec: 16
+        windows:
+        - task: SITTING
+          label: sitting
+          offset_sec: 5
+        - task: WALKING
+          label: walking
+          offset_sec: 5
+    outs:
+    - path: data/processed/fnirs_walking
+      hash: md5
+      md5: e9ad7e3f41f38e2ad297fe0faa6aa85a.dir
+      size: 55818240
+      nfiles: 3
+  tensorize@ieeg_visual:
+    cmd: python -m lorascope.data.tensorize --config 
+      configs/data/ieeg_visual.yaml
+    deps:
+    - path: data/interim/ieeg_visual
+      hash: md5
+      md5: 5e7aa4e5c8f563060a1589a9427780f4.dir
+      size: 226578697
+      nfiles: 19
+    - path: data/splits/ieeg_visual.json
+      hash: md5
+      md5: 75b40d2b93874cd3d37e569fba92d205
+      size: 1179
+    - path: src/lorascope/data/config.py
+      hash: md5
+      md5: e974e7bf87f8e6eff79a2e1b0f4667f2
+      size: 7588
+    - path: src/lorascope/data/tensorize.py
+      hash: md5
+      md5: ca4ee7b3b5fb084804f3c3943cd1899d
+      size: 5973
+    params:
+      configs/data/ieeg_visual.yaml:
+        dataset_id: ds004194
+        modality: ieeg
+        output:
+          dir: data/processed/ieeg_visual
+          format: npz
+        sampling_rate: 500
+        window_len_sec: 1
+        windows:
+        - task: spatialpattern
+          event_column: trial_name
+          event_labels:
+            CIRCULAR: circular
+            GRATING: grating
+            PLAID: plaid
+            CRF-1: contrast
+            CRF-2: contrast
+            CRF-3: contrast
+            CRF-4: contrast
+            CRF-5: contrast
+            SPARSITY-1: sparsity
+            SPARSITY-2: sparsity
+            SPARSITY-3: sparsity
+            SPARSITY-4: sparsity
+    outs:
+    - path: data/processed/ieeg_visual
+      hash: md5
+      md5: 11f8604fcd2f7465cb8988d506af2299.dir
+      size: 121208830
+      nfiles: 3
+  tensorize@meg_motor_skill:
+    cmd: python -m lorascope.data.tensorize --config 
+      configs/data/meg_motor_skill.yaml
+    deps:
+    - path: data/interim/meg_motor_skill
+      hash: md5
+      md5: f2599218b74fe1dfecc6b2da42b61ec5.dir
+      size: 562836782
+      nfiles: 11
+    - path: data/splits/meg_motor_skill.json
+      hash: md5
+      md5: 2ed93b7294a85ea9bcc98a47350e2be2
+      size: 1068
+    - path: src/lorascope/data/config.py
+      hash: md5
+      md5: e974e7bf87f8e6eff79a2e1b0f4667f2
+      size: 7588
+    - path: src/lorascope/data/tensorize.py
+      hash: md5
+      md5: ca4ee7b3b5fb084804f3c3943cd1899d
+      size: 5973
+    params:
+      configs/data/meg_motor_skill.yaml:
+        dataset_id: ds006502
+        modality: meg
+        output:
+          dir: data/processed/meg_motor_skill
+          format: npz
+        sampling_rate: 200
+        window_len_sec: 8
+        windows:
+        - task: rest
+          label: rest
+        - task: retest
+          event_column: event_type
+          event_labels:
+            StartPractice: typing
+            StartRest: break
+          block_sec: 10
+          stride_sec: 2
+    outs:
+    - path: data/processed/meg_motor_skill
+      hash: md5
+      md5: 4d90ac53a31c833d72b142f111e9de84.dir
+      size: 603533027
+      nfiles: 3
+  manifest:
+    cmd: python -m lorascope.data.manifest --configs configs/data/*.yaml
+    deps:
+    - path: configs/data
+      hash: md5
+      md5: a4149622bf1bc74f2d643e48d8766341.dir
+      size: 5512
+      nfiles: 5
+    - path: data/processed
+      hash: md5
+      md5: 09e7404eaa33c75987b3df12d1c8f3d2.dir
+      size: 1352525023
+      nfiles: 15
+    - path: data/splits
+      hash: md5
+      md5: bb47cc9a9deba2d65f1d221d65368223.dir
+      size: 5400
+      nfiles: 5
+    - path: src/lorascope/data/config.py
+      hash: md5
+      md5: e974e7bf87f8e6eff79a2e1b0f4667f2
+      size: 7588
+    - path: src/lorascope/data/manifest.py
+      hash: md5
+      md5: b1e33b82c803efe0c3dffcc8d8f8ab70
+      size: 9151
+    outs:
+    - path: data/manifest.json
+      hash: md5
+      md5: af171526ff5429431e92b84ac9da6853
+      size: 20027
