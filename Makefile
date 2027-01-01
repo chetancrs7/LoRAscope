@@ -13,7 +13,8 @@ ARGS ?=
 	config-check train train-smoke probe api openapi \
 	data-download data-preprocess data-split data-tensorize data-manifest data-all data-check \
 	docker-prepare docker-build docker-up docker-up-gpu docker-down docker-logs docker-ps \
-	docker-smoke docker-constraints promote test-e2e
+	docker-smoke docker-constraints promote test-e2e \
+	ci-lint ci-typecheck ci-test ci-build ci-all
 
 lint: check-env
 	$(PYTHON) -m ruff check src tests scripts
@@ -23,7 +24,7 @@ format: check-env
 	$(PYTHON) -m ruff check --fix src tests scripts
 	$(PYTHON) -m ruff format src tests scripts
 
-# The fast unit tests on the CPU. Those that need the model weights are skipped without them.
+# The unit tests. They need no GPU, weights or data.
 test: check-env
 	$(PYTHON) -m pytest
 
@@ -42,6 +43,25 @@ test-gpu: check-env
 
 parity: check-env
 	LORASCOPE_REQUIRE=weights $(PYTHON) -m pytest -m parity
+
+# What CI runs (docs/ci.md), with the same commands. tests/unit/test_ci_config.py compares them.
+ci-lint: check-env
+	$(PYTHON) -m ruff check src tests
+	$(PYTHON) -m ruff format --check src tests
+
+ci-typecheck: check-env
+	$(PYTHON) -m mypy src
+
+# CI has no GPU, so this one is hidden.
+ci-test: check-env
+	CUDA_VISIBLE_DEVICES=-1 $(PYTHON) -m pytest -m unit -n 4 --dist loadfile \
+	  --cov=lorascope --cov-report=term-missing
+
+ci-build:
+	$(DOCKER) build -f deploy/Dockerfile.api -t lorascope-api:local .
+	$(DOCKER) build -f deploy/Dockerfile.mlflow -t lorascope-mlflow:local .
+
+ci-all: ci-lint ci-typecheck ci-test ci-build
 
 # The data pipeline (docs/data.md). Each target also runs the earlier stages that are out of
 # date, and none that is up to date.
