@@ -17,7 +17,8 @@ def test_the_demo_left_valid_results():
     require_stack()
     if not DEMO.exists():
         pytest.skip("there are no results of the demo: run `make demo`")
-    assert "SMOKE PASSED" in (DEMO / "smoke.log").read_text()
+    # The smoke test shortens the lines of other programs, which can cut a character in half.
+    assert "SMOKE PASSED" in (DEMO / "smoke.log").read_text(errors="replace")
     answers = {file.name: json.loads(file.read_text()) for file in DEMO.glob("*.json")}
     assert {"cka.json", "run_probes.json"} <= answers.keys()
 
