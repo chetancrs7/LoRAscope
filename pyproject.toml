@@ -21,7 +21,7 @@ dependencies = [
     # The CPU and GPU builds install the same Python package, so only one may be present.
     # From 1.27 the GPU build needs CUDA 13; on a CUDA 12 driver it falls back to CPU.
     "onnxruntime-gpu>=1.26,<1.27; sys_platform == 'linux' and platform_machine == 'x86_64'",
-    "onnxruntime>=1.26,<2; sys_platform != 'linux' or platform_machine != 'x86_64'",
+    "onnxruntime>=1.32.0,<2; sys_platform != 'linux' or platform_machine != 'x86_64'",
     "tf2onnx>=1.18,<2",
     "numpy>=2.3,<2.6",  # TensorFlow 2.22.1 fails to import with NumPy 2.6.0
     "scipy>=1.18,<2",
