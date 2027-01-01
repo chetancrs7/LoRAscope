@@ -1,7 +1,7 @@
 [build-system]
 # hatchling: finds the src layout with almost no configuration, and an editable
 # install writes no *.egg-info directory into the source tree.
-requires = ["hatchling>=1.27"]
+requires = ["hatchling>=1.33.0"]
 build-backend = "hatchling.build"
 
 [project]
