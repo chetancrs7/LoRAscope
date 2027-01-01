@@ -6,7 +6,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "lorascope"
-version = "0.0.1"  # keep in step with src/lorascope/__init__.py
+version = "0.1.0"  # keep in step with src/lorascope/__init__.py
 description = "Mechanistic interpretability pipeline for LoRA-adapted brain foundation models"
 readme = "README.md"
 requires-python = ">=3.12"
