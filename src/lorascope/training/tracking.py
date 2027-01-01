@@ -107,6 +107,17 @@ def log_step(metrics: Mapping[str, float], step: int) -> None:
     mlflow.log_metrics(dict(metrics), step=step)
 
 
+def log_probe_metrics(metrics: Mapping[str, float], step: int) -> None:
+    """Log the results of the probes. ``probe/`` groups them in MLflow's user interface."""
+    mlflow.log_metrics({f"probe/{name}": value for name, value in metrics.items()}, step=step)
+
+
+def log_probe_artifacts(artifacts: Mapping[str, Path], artifact_path: str = "probes") -> None:
+    """Log the files of the probes, given by name, to a folder of the run's artifacts."""
+    for path in artifacts.values():
+        mlflow.log_artifact(str(path), artifact_path=artifact_path)
+
+
 def log_final_metrics(metrics: Mapping[str, float]) -> None:
     mlflow.log_metrics(dict(metrics))
 
