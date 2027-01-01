@@ -9,12 +9,14 @@ import datetime
 import hashlib
 import importlib.metadata
 import json
+import math
 import zipfile
 from collections.abc import Iterable, Sequence
 from pathlib import Path
-from typing import Annotated, Any, Literal, Self
+from typing import IO, Annotated, Any, Literal, Self
 
 import numpy as np
+import numpy.typing as npt
 import yaml
 from pydantic import AwareDatetime, Field, model_validator
 
@@ -109,15 +111,39 @@ class CorpusManifest(StrictModel):
         return self
 
 
+def _read_header(file: IO[bytes]) -> tuple[tuple[int, ...], bool, np.dtype[Any]]:
+    """Shape, whether the order is Fortran's, and type. The values follow in ``file``."""
+    read = {
+        (1, 0): np.lib.format.read_array_header_1_0,
+        (2, 0): np.lib.format.read_array_header_2_0,
+    }[np.lib.format.read_magic(file)]
+    return read(file)
+
+
 def array_header(path: str | Path, name: str) -> tuple[tuple[int, ...], np.dtype[Any]]:
     """The shape and type of one array in an ``.npz`` file, without reading its values."""
     with zipfile.ZipFile(path) as archive, archive.open(f"{name}.npy") as file:
-        read = {
-            (1, 0): np.lib.format.read_array_header_1_0,
-            (2, 0): np.lib.format.read_array_header_2_0,
-        }[np.lib.format.read_magic(file)]
-        shape, _, dtype = read(file)
+        shape, _, dtype = _read_header(file)
     return shape, dtype
+
+
+def read_rows(path: str | Path, name: str, rows: Sequence[int]) -> npt.NDArray[Any]:
+    """Some rows of one array in an ``.npz`` file, by ascending index.
+
+    Only these rows are ever in memory, so a few windows of a large file cost little.
+    """
+    with zipfile.ZipFile(path) as archive, archive.open(f"{name}.npy") as file:
+        shape, fortran_order, dtype = _read_header(file)
+        if fortran_order or dtype.hasobject:
+            raise ValueError(f"{name} in {path} is not a plain array in C order")
+        if list(rows) != sorted(set(rows)) or not all(0 <= row < shape[0] for row in rows):
+            raise ValueError(f"the rows must be ascending and from 0 to {shape[0] - 1}")
+        start, size = file.tell(), dtype.itemsize * math.prod(shape[1:])
+        parts = []
+        for row in rows:
+            file.seek(start + row * size)
+            parts.append(file.read(size))
+    return np.frombuffer(b"".join(parts), dtype).reshape(len(rows), *shape[1:])
 
 
 def file_sha256(path: str | Path) -> str:
