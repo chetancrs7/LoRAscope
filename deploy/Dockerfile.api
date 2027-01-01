@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 # The analysis API. It holds TensorFlow, because the probes need an encoder in the process.
 # Weights, recordings and adapters are mounted, never copied: see .dockerignore.
-FROM python:3.12-slim
+FROM python:3.15-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 TF_CPP_MIN_LOG_LEVEL=2 \
     MLFLOW_DISABLE_TELEMETRY=true HOME=/tmp
