@@ -116,7 +116,7 @@ than 0.1. `data/splits/<condition>.json` and the manifest both record the result
 
 The same configuration, dataset version and software give byte-identical tensors. All five
 conditions were built twice on 2026-12-31 with equal hashes, and
-`tests/unit/test_determinism.py` repeats this for the smallest one.
+`tests/integration/test_determinism.py` repeats this for the smallest one.
 
 Two limits:
 

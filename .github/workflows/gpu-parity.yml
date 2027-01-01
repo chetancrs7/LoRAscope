@@ -1,0 +1,52 @@
+# This workflow requires a self-hosted runner with a GPU and the reference weights under
+# ~/refs/weights. It is NOT run by default on PRs; the maintainer opts in by adding the
+# 'run-gpu-parity' label. GitHub-hosted runners do not have GPUs, so this workflow intentionally
+# does not run there.
+#
+# The repository is public, and a labelled pull request runs its code on the maintainer's
+# machine: read the changes before adding the label. Later pushes to the pull request do not
+# start the workflow again. docs/ci.md describes the runner.
+name: gpu-parity
+
+on:
+  pull_request:
+    types: [labeled]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+  PYTHONUNBUFFERED: "1"
+  TF_CPP_MIN_LOG_LEVEL: "2"
+  # Without the weights or a GPU the tests fail. Otherwise they would be skipped, and the
+  # workflow would pass without having compared anything.
+  LORASCOPE_REQUIRE: weights,gpu
+
+jobs:
+  parity:
+    name: parity and GPU tests
+    if: github.event.label.name == 'run-gpu-parity' || github.event_name == 'workflow_dispatch'
+    runs-on: [self-hosted, gpu]
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Show the GPU
+        run: nvidia-smi
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+      # A new environment, so that nothing stays on the machine's own Python. The extra brings
+      # the CUDA libraries, which the package itself does not ask for.
+      - name: Install
+        run: |
+          python -m venv --clear "$RUNNER_TEMP/venv"
+          echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/venv/bin/python" -m pip install --upgrade pip
+          "$RUNNER_TEMP/venv/bin/python" -m pip install -e ".[dev]" "tensorflow[and-cuda]" \
+            --constraint deploy/constraints.txt
+      - run: pytest -m parity --maxfail=1 -v
+      - run: pytest -m gpu --maxfail=1 -v

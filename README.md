@@ -4,7 +4,7 @@ Mechanistic interpretability of LoRA-adapted brain foundation models, implemente
 
 ## Status
 
-Phase 9 — serving and the Docker stack complete; continuous integration (Phase 10) next.
+Phase 10 — continuous integration complete; documentation and release (Phase 11) next.
 
 | Phase | Status |
 |---|---|
@@ -17,8 +17,8 @@ Phase 9 — serving and the Docker stack complete; continuous integration (Phase
 | 7. Probes | Done |
 | 8. Analysis API | Done |
 | 9. Serving | Done |
-| 10. Continuous integration | Next |
-| 11 | Not started |
+| 10. Continuous integration | Done |
+| 11 | Next |
 
 ## What it does
 
@@ -34,7 +34,10 @@ Phase 9 — serving and the Docker stack complete; continuous integration (Phase
 ```text
 lorascope/
 ├── .github/
-│   └── workflows/            CI (Phase 10)
+│   ├── ISSUE_TEMPLATE/
+│   ├── workflows/            CI, and GPU tests on request (Phase 10)
+│   ├── dependabot.yml
+│   └── pull_request_template.md
 ├── configs/
 │   ├── model/                encoder configs
 │   ├── lora/                 LoRA rank, alpha and target configs
@@ -45,6 +48,7 @@ lorascope/
 ├── docs/
 │   ├── api.md
 │   ├── architecture.md
+│   ├── ci.md
 │   ├── data.md
 │   ├── deployment.md
 │   ├── lora.md
@@ -122,7 +126,7 @@ The tests look for the converted weights in `~/refs/weights/universal-brain-xtin
 |---|---|
 | `make lint` | Runs ruff and mypy |
 | `make format` | Applies ruff fixes and formatting |
-| `make test` | Runs the fast unit tests on the CPU |
+| `make test` | Runs the unit tests, which need no weights, data or GPU |
 | `make test-all` | Runs all tests but `test-e2e`, and skips those whose weights, data or GPU are missing |
 | `make test-gpu` | Runs the tests that need a GPU, and fails without one |
 | `make parity` | Compares the encoder with the PyTorch reference and prints a table; fails without the weights |
@@ -139,6 +143,7 @@ The tests look for the converted weights in `~/refs/weights/universal-brain-xtin
 | `make promote ADAPTER=<name>` | Serves the adapter that the MLflow alias `champion` points to |
 | `make docker-down` | Stops the stack and keeps its data |
 | `make test-e2e` | Tests the running stack, including a promotion |
+| `make ci-all` | Runs all checks of the CI: `ci-lint`, `ci-typecheck`, `ci-test` and `ci-build` (see [docs/ci.md](docs/ci.md)) |
 | `make clean` | Removes caches and build files |
 | `make env-info` | Prints tool versions and GPU details |
 
@@ -164,7 +169,7 @@ LoRAscope does **not** redistribute the weights or the datasets. It loads the we
 | 7 | Probes: CKA, Procrustes, attention, linear probes, ablation | `feat/mechanistic-probes` |
 | 8 | FastAPI analysis API | `feat/serving-api` |
 | 9 | TF Serving and Docker | `feat/deployment` |
-| 10 | Continuous integration | `ci/workflows` |
+| 10 | Continuous integration | `ci/pipeline` |
 | 11 | To be defined | To be defined |
 
-Branch names from Phase 10 onward are provisional.
+The branch name of Phase 11 is provisional.

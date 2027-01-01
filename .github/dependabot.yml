@@ -1,0 +1,37 @@
+# Weekly pull requests for new versions. docs/ci.md says what they cover.
+version: 2
+updates:
+  # pyproject.toml, and the exact versions in deploy/constraints.txt that CI and the Docker
+  # images install
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore: ⬆️"
+    groups:
+      python-minor:
+        patterns: ["*"]
+        update-types: [minor, patch]
+    ignore:
+      # TensorFlow asks for exact versions of the CUDA libraries, and CI has no GPU that would
+      # show a wrong one. They change with TensorFlow: make docker-constraints
+      - dependency-name: "nvidia-*"
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore: ⬆️"
+
+  # The base images in deploy/Dockerfile.*
+  - package-ecosystem: docker
+    directory: /deploy
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore: ⬆️"

@@ -376,3 +376,53 @@ Notes for later phases:
   config`, and the builds of both CPU images. The weights and recordings are not available there, so the
   smoke test cannot run unchanged.
 - **The export tests use small random encoders** and need no weights.
+
+## Phase 10: continuous integration (2027-01-01)
+
+Branch: `ci/pipeline`
+
+Created:
+
+- `.github/workflows/ci.yml`: lint, types, unit tests, image builds and the SavedModel export, for every pull request
+  and every push to `main`
+- `.github/workflows/gpu-parity.yml`: parity and GPU tests on a self-hosted runner, started by a label
+- `.github/dependabot.yml`, a pull request template and two issue templates
+- `make ci-lint`, `ci-typecheck`, `ci-test`, `ci-build` and `ci-all`, which run the same commands locally
+- `tests/unit/test_ci_config.py`, which checks the rules for these files
+- `docs/ci.md`
+
+Result: in a new environment and a checkout without weights, data, or a GPU, every command of the workflow passes, and no
+test is skipped for a missing file. The workflows have not run on GitHub yet.
+
+Changes to earlier phases:
+
+- **Tests that need weights, recordings or a GPU are integration tests now.** They had the marker `unit`, and were
+  skipped where these are missing, so CI would have passed without running them. Moved to
+  `tests/integration/`: `test_encoder_parity.py`, `test_encoder_weights.py`, `test_data_shapes.py`, `test_determinism.py`
+  and `test_determinism_repeat.py`. The parts of `test_manifest_schema.py` and `test_split_no_leakage.py` that read
+  the corpus are in `test_corpus.py`. What the tests check did not change.
+- **Every test is either `unit` or `integration`.** `tests/conftest.py` stops pytest otherwise, and fails a unit test that
+  uses files or servers that CI does not have. It found a test of the API settings that read a file in `~/refs`.
+- **`make test` no longer compares the encoder with PyTorch.** `make parity` and `make test-all` do.
+- **`pytest-xdist` is a new development dependency.** The unit tests run in four processes.
+- **Coverage is measured with Python's own monitoring** (`core = "sysmon"`), because the default slowed the training tests
+  down by half.
+
+Decisions that differ from the plan:
+
+- **Newer versions of the actions.** The plan named versions that run on Node 20, which GitHub removed from its runners in
+  September 2026.
+- **CI installs the versions in `deploy/constraints.txt`,** so that a pull request does not fail because of a release
+  of some dependency.
+- **The MLflow image is built from the repository root,** also by `make ci-build`, because its Dockerfile copies files
+  from `deploy/`.
+- **Each image has its own build cache.** With a common one, the second would overwrite the first.
+- **The GPU workflow fails without weights or a GPU,** and also installs TensorFlow's CUDA libraries. The package does not ask
+  for them, so without this TensorFlow would not find the GPU.
+- **Dependabot leaves out the `nvidia-*` packages,** because TensorFlow needs exact versions of them.
+- **The pull request template does not mention a changelog,** because there is none.
+
+Notes for later phases:
+
+- **The repository is public.** Its README could show the status of the CI.
+- **No self-hosted runner is registered,** and the label `run-gpu-parity` does not exist yet.

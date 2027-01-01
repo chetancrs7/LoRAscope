@@ -46,6 +46,7 @@ dependencies = [
 dev = [
     "pytest>=9.2",
     "pytest-cov>=7.1",
+    "pytest-xdist>=3.8",
     "hypothesis>=6.179",
     "ruff>=0.17.8",
     "mypy>=2.5",
@@ -104,14 +105,18 @@ warn_return_any = false
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-# By default only the fast unit tests on the CPU run. An -m on the command line replaces this one:
-# "-m gpu", for example, or -m "" for all tests.
-addopts = "-ra -q --strict-markers -m 'unit and not slow and not gpu'"
+# By default only the unit tests run. An -m on the command line replaces this one: "-m gpu", for
+# example, or -m "" for all tests. tests/conftest.py checks that every test has the right markers.
+addopts = "-ra -q --strict-markers -m unit"
 markers = [
-    "unit: fast tests of a single module",
-    "integration: tests that cross module boundaries",
+    "unit: tests that run on any machine: no GPU, model weights, recordings or network",
+    "integration: tests that need one of these, or cross module boundaries",
     "gpu: tests that need a CUDA GPU",
     "e2e: tests that need the running Docker stack",
     "slow: tests that take more than half a minute each",
     "parity: tests that compare TensorFlow outputs with the PyTorch reference",
 ]
+
+[tool.coverage.run]
+# Python's own monitoring. The default slows the training tests down by half.
+core = "sysmon"

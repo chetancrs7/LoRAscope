@@ -7,7 +7,7 @@ from lorascope.encoder.weight_mapping import TRANSFORMS, weight_mapping
 from lorascope.encoder.weights import load_config, variable_paths
 from tests.parity_tools import MANIFEST, MODALITIES, get_encoder, require_weights
 
-pytestmark = pytest.mark.unit
+pytestmark = pytest.mark.integration
 
 
 @pytest.mark.parametrize("modality", MODALITIES)

@@ -16,7 +16,7 @@ from lorascope.encoder.weights import load_config
 from tests import data_tools
 from tests.parity_tools import require_weights
 
-pytestmark = pytest.mark.unit
+pytestmark = pytest.mark.integration
 
 
 def input_config(name: str) -> InputConfig:
