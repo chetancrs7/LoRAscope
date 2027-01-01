@@ -9,6 +9,7 @@ example ``attention.wq``, before the copy is first used.
 import contextlib
 from typing import Any, TypedDict
 
+import numpy as np
 import tensorflow as tf
 
 from lorascope.encoder import Encoder
@@ -80,6 +81,27 @@ def inject_lora(encoder: Encoder, config: LoRAConfig) -> Encoder:
                 wrapper = LoRALinear(layers[path], config, name=name)
             _replace_layer(model, layers[path], wrapper)
     return adapted
+
+
+def share_frozen_weights(adapted: Encoder, encoder: Encoder) -> None:
+    """Make ``adapted`` use the frozen weights of ``encoder`` instead of its own copies.
+
+    ``adapted`` must be what ``inject_lora`` or ``apply_adapter`` made from ``encoder``, and must
+    not have computed anything yet. Many adapters for one encoder then only need memory for
+    their A and B. Do not train or change either encoder's frozen weights afterwards: they are
+    the same now.
+    """
+    assert adapted.model is not None and encoder.model is not None
+    lora = {id(m) for layer in lora_layers(adapted).values() for m in (layer.A, layer.B)}
+    copies = [variable for variable in adapted.model.weights if id(variable) not in lora]
+    originals = encoder.model.weights
+    if [v.path for v in copies] != [v.path for v in originals] or not all(
+        np.array_equal(a, b) for a, b in zip(copies, originals, strict=True)
+    ):
+        raise ValueError("the adapted encoder was not made from this encoder")
+    for copy, original in zip(copies, originals, strict=True):
+        # The TensorFlow variable in the Keras one. Keras has no public way to replace it.
+        copy._value = original._value
 
 
 def _replace_layer(model: Any, old: Any, new: Any) -> None:
