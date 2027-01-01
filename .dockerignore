@@ -1,0 +1,10 @@
+# Only what the images need. Weights, recordings and results can never get into an image,
+# because everything that is not listed here is left out.
+*
+!pyproject.toml
+!README.md
+!LICENSE
+!src
+!deploy/constraints.txt
+!deploy/mlflow
+**/__pycache__
