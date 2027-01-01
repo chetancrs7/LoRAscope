@@ -268,6 +268,7 @@ def test_waiting_probes_do_not_block_other_requests(app):
 
 def test_settings_come_from_the_environment(monkeypatch, tmp_path):
     monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("HOME", str(tmp_path))  # one default comes from a file in ~/refs
     for name, value in (("PORT", "9000"), ("GIT_DIRTY", "true"), ("MANIFEST_PATH", "/x/m.json")):
         monkeypatch.setenv(f"LORASCOPE_{name}", value)
     (tmp_path / ".env").write_text("LORASCOPE_PORT=1\nLORASCOPE_LOG_LEVEL=debug\nOTHER=1\n")
