@@ -1,0 +1,10 @@
+# @package _global_
+# Trains an adapter for configs/data/fnirs_walking.yaml. All other settings are in base.yaml.
+defaults:
+  - base
+  - override /data: fnirs_walking
+  - _self_
+
+condition: fnirs_walking
+batch_size: 4
+max_steps: 1000

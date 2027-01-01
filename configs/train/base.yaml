@@ -1,0 +1,73 @@
+# @package _global_
+# The settings that all training runs share. docs/training.md explains them.
+# Run one of the files next to this one, or this file with condition=<name>.
+defaults:
+  - /data: ???        # chosen by condition=<name>; Hydra cannot read ${condition} here
+  - /lora: ${data}    # the file in configs/lora with the same name
+  - _self_
+
+condition: ${data.name}
+seed: 42
+max_steps: 2000
+batch_size: 16
+optimizer: adamw
+lr: 1e-4
+weight_decay: 0.01
+warmup_steps: 50
+grad_clip_norm: 1.0
+precision: float32          # the encoder does not support mixed_float16
+eval_every_steps: 100
+save_every_steps: 500
+keep_last_k: null           # null keeps every checkpoint
+checkpoint_dir: outputs/checkpoints/${condition}/${now:%Y%m%d-%H%M%S}
+encoder_weights: ${oc.env:LORASCOPE_WEIGHTS,"~/refs/weights/universal-brain-xtiny-npz/encoder.npz"}
+
+objective:
+  _target_: lorascope.training.objectives.MaskedReconstruction
+  mask_ratio: 0.35
+  mask_strategy: contiguous_blocks   # random | contiguous_blocks
+  block_tokens: 4                    # length of a block, in time patches of one channel
+  loss: mse                          # mse | smooth_l1
+  space: latent_space                # latent_space | input_space
+
+aux_head: null              # or {lr: 1e-3}: a diagnostic classifier that never affects LoRA
+
+tracking:
+  backend: mlflow
+  tracking_uri: file:./mlruns
+  experiment_name: lorascope/${condition}
+  run_name: ${condition}-r${lora.rank}-a${lora.alpha}-s${seed}
+  log_model: true
+  register_model: true
+  register_name: lorascope-${condition}
+  register_alias: newest    # MLflow reserves the alias "latest"
+  extra_aliases: []
+
+probes:                     # what an adapter changes; docs/probes.md explains them
+  enabled: true
+  every_n_steps: 200        # and after the last step
+  batch_size: 8             # validation windows, for all probes but the linear one
+  max_tokens: 4096          # of these windows, for CKA and Procrustes
+  layer_names: null         # null is all attention and MLP outputs, and the final output
+  output_dir: outputs/probes
+  cka:
+    kernel: linear          # linear | rbf
+    sigma: 1.0              # width of the rbf kernel, times the median distance
+  procrustes:
+    enabled: true
+  attention_divergence:
+    enabled: true
+    reduce: mean            # mean | per_head
+  linear_probe:
+    enabled: true
+    C: 1.0
+    cv_folds: 3
+    pooling: mean           # mean | last
+    max_windows: 256
+  weight_delta:
+    enabled: true
+    aggregate: sum          # sum | mean, over the modules of a block
+  layer_ablation:
+    enabled: false          # slow: one more pass for every block
+    layer_indices: all      # all | list of blocks, where -1 is the patch projection
+    batch_size: 4

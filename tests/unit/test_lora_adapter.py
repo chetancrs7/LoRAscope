@@ -18,7 +18,7 @@ from lorascope.lora import (
     lora_layers,
 )
 from tests.data_tools import CONFIGS, ROOT
-from tests.small_encoder import INPUTS, make_inputs, write_checkpoint
+from tests.small_encoder import INPUTS, make_inputs, write_checkpoint, write_refs
 
 pytestmark = pytest.mark.unit
 
@@ -30,10 +30,7 @@ CONFIG = LoRAConfig(rank=4, target_modules=["wq", "wk", "wv", "wo", "patch_proje
 def refs(tmp_path_factory):
     """The two files of Phase 1, for the small encoders."""
     folder = tmp_path_factory.mktemp("refs")
-    (folder / "weights.meta.txt").write_text(
-        f"model.safetensors sha256: {'a' * 64}\nhf_revision: {'0' * 40}\n"
-    )
-    (folder / "universal-brain.pin").write_text("0" * 40 + "\n")
+    write_refs(folder)
     return folder
 
 

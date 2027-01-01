@@ -161,3 +161,104 @@ Notes for later phases:
   `training` argument or call `encoder.model(inputs, training=True)`.
 - **Use `encoder.model.trainable_variables` for gradients.** `tape.watched_variables()` also
   lists the frozen weights.
+
+## Phase 6: adapter training (2026-12-31)
+
+Branch: `feat/experiment-tracking`
+
+Created:
+
+- `src/lorascope/training/`: settings, objective, trainer, callbacks, MLflow tracking, the
+  adapter's MLflow format, and the command
+- `configs/train/`: a base, one file per condition, and `smoke.yaml`
+- `make config-check`, `make train`, `make train-smoke` and `make test-all`
+- Tests of the settings, the masks, the training loop, repeated runs, resuming and the registry
+- `docs/training.md`
+
+Result: one adapter per condition is trained and registered as version 1. The validation losses end
+at 0.31 to 0.67, and all are well below those of a mean guess (0.71 to 1.31). The table is in
+[training.md](training.md#results). Two smoke runs with one seed give identical metrics on the GPU, and so
+does a run that is interrupted and resumed.
+
+Changes to earlier phases:
+
+- **`Encoder.prepare` is public** (it was `_prepare`). Training needs the encoder's input checks,
+  but has to call the Keras model itself.
+- **`make test` runs only the fast unit tests on the CPU.** `make test-all` runs everything.
+
+Decisions that differ from the plan:
+
+- **The alias is `newest`,** because MLflow reserves `latest`.
+- **The file store needs `MLFLOW_ALLOW_FILE_STORE`** in MLflow 3.19. The code sets it for
+  `file:` addresses. SQLite works too.
+- **Hidden patches become zeros.** A learned mask token would be a trainable weight outside the
+  LoRA matrices.
+- **Hydra cannot choose files by `${condition}`.** `load_config` turns `condition=<name>` into the
+  choice of the data file.
+- **`make config-check` runs `lorascope.training.config`.** `OmegaConf.to_yaml` cannot print the
+  checked settings, which are a Pydantic object.
+- **The MLflow format has no pickled code,** and its `predict` raises `NotImplementedError`.
+- **Smoke runs have their own experiment and model name,** so they never replace a trained adapter.
+- **MLflow's usage reports are turned off.**
+
+Notes for later phases:
+
+- **Validation has a single subject per condition.** A lower loss on it is weak evidence of a better adapter.
+- **The number of steps is a guess.** All losses are flat at the end, but the learning rate falls to
+  zero there, so longer runs might still help.
+- **The adapters are only on the machine that trained them,** in `mlruns/` and `outputs/`. Git
+  ignores both folders.
+- **The auxiliary head stays near chance on `eeg_rest_pd`** (accuracy 0.52, AUC 0.63 on 46
+  windows of one subject). Phase 7 should not expect the labels to be easy to read.
+- **Probes are callbacks.** They can use the frozen and the adapted encoder of the trainer.
+
+## Phase 7: mechanistic probes (2027-01-01)
+
+Branch: `feat/mechanistic-probes`, which starts from `feat/experiment-tracking`
+
+Created:
+
+- `src/lorascope/probes/`: six probes, their settings, `ProbeRunner` and the command
+- `MechanisticProbeCallback`, which replaces the placeholder `Phase7ProbeSlot`
+- The section `probes` in `configs/train/base.yaml`, and `make probe`
+- Tests of each probe against SciPy, NumPy or cases with known answers, and of a training run with
+  probes
+- `docs/probes.md`
+
+Result: all five trained adapters are probed. The tables are in
+[probes.md](probes.md#results-on-the-trained-adapters).
+
+Changes to earlier phases:
+
+- **`probe_slots` is now `probes`,** a section with settings. `config_hash` ignores it, so the hashes
+  of the adapters from Phase 6 stay valid.
+- **Callbacks get their `trainer` in `train()`,** not in `prepare()`, because the probes need the
+  adapted encoder that `prepare()` creates.
+- **`configs/probe/` is gone.** The settings are in `configs/train/base.yaml`.
+
+Decisions that differ from the plan:
+
+- **The callback is not a Keras callback.** The training loop is not `model.fit`, so it uses the
+  project's own `Callback` with `on_step_end`.
+- **The last step is always probed,** also if it is not a multiple of `every_n_steps`.
+- **The linear probe has its own number of windows** (`max_windows`, 256). Eight windows are too few
+  for cross-validation with three folds.
+- **`max_tokens` limits the tokens for CKA and Procrustes.** Eight MEG windows have 34,816.
+- **The width of the RBF kernel is relative** to the median distance, because a fixed one would only
+  suit one scale of activations.
+- **The Jensen-Shannon divergence uses `log1p`.** In float32, the usual formula gives only noise for
+  the small changes at the start of a training.
+- **Singular values are computed on the CPU,** which always gives the same result and is quick enough
+  for such small matrices.
+- **Each probed step has its own artifact folder,** `probes/step_<step>/`. Otherwise every step would
+  replace the files of the one before.
+- **Layer -1 is the patch projection** in the settings of the ablation.
+
+Notes for later phases:
+
+- **`linear_probes.pkl` is tied to a version of scikit-learn,** which the file names. Phase 8 should
+  compare it before use, and only open files from our own runs.
+- **The fitted probes saw all validation windows.** Their accuracy on these windows is too good. Use
+  the cross-validated metrics instead.
+- **A probe with ablation takes too long for a web request.** Phase 8 should read the files or run
+  it in the background.

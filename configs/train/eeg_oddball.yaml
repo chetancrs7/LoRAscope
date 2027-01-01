@@ -1,0 +1,10 @@
+# @package _global_
+# Trains an adapter for configs/data/eeg_oddball.yaml. All other settings are in base.yaml.
+defaults:
+  - base
+  - override /data: eeg_oddball
+  - _self_
+
+condition: eeg_oddball
+batch_size: 32
+max_steps: 2000

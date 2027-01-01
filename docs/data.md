@@ -132,7 +132,7 @@ Two limits:
 2. Write `configs/data/<name>.yaml`. The file name must equal `name`. `config.py` documents
    every setting, and unknown or missing ones are errors.
 3. Add the name to `conditions` in `dvc.yaml`.
-4. Run `make data-all`, then `make test`.
+4. Run `make data-all`, then `make test-all`.
 
 Give at least three people. A new modality also needs a function in `preprocess.py`.
 

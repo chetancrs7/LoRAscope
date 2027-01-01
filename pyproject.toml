@@ -88,16 +88,19 @@ ignore_missing_imports = true
 
 # Keras layers derive from untyped classes, and TensorFlow functions return Any.
 [[tool.mypy.overrides]]
-module = ["lorascope.encoder.*", "lorascope.lora.*"]
+module = ["lorascope.encoder.*", "lorascope.lora.*", "lorascope.probes.*", "lorascope.training.*"]
 disallow_subclassing_any = false
 warn_return_any = false
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-ra -q --strict-markers"
+# By default only the fast unit tests on the CPU run. An -m on the command line replaces this one:
+# "-m gpu", for example, or -m "" for all tests.
+addopts = "-ra -q --strict-markers -m 'unit and not slow and not gpu'"
 markers = [
     "unit: fast tests of a single module",
     "integration: tests that cross module boundaries",
     "gpu: tests that need a CUDA GPU",
+    "slow: tests that take more than half a minute each",
     "parity: tests that compare TensorFlow outputs with the PyTorch reference",
 ]

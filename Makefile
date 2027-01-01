@@ -4,7 +4,13 @@
 SHELL := /bin/sh
 PYTHON ?= python
 
-.PHONY: lint format test test-gpu parity clean env-info check-env \
+# The condition for `make train` and `make config-check`, and further settings for training,
+# for example: make train CONDITION=fnirs_walking ARGS="seed=1 max_steps=200"
+CONDITION ?= eeg_oddball
+ARGS ?=
+
+.PHONY: lint format test test-all test-gpu parity clean env-info check-env \
+	config-check train train-smoke probe \
 	data-download data-preprocess data-split data-tensorize data-manifest data-all data-check
 
 lint: check-env
@@ -15,9 +21,13 @@ format: check-env
 	$(PYTHON) -m ruff check --fix src tests scripts
 	$(PYTHON) -m ruff format src tests scripts
 
-# Tests that need the model weights or a GPU are skipped where those are missing.
+# The fast unit tests on the CPU. Those that need the model weights are skipped without them.
 test: check-env
 	$(PYTHON) -m pytest
+
+# All tests. Those that need weights, data or a GPU are skipped where these are missing.
+test-all: check-env
+	$(PYTHON) -m pytest -m ""
 
 # These two are about the weights and the GPU, so here a missing one is a failure.
 test-gpu: check-env
@@ -36,6 +46,23 @@ data-all: check-env
 
 data-check: check-env
 	$(PYTHON) -m lorascope.data.manifest --validate
+
+# Training (docs/training.md). config-check prints the resolved settings of a condition.
+config-check: check-env
+	@$(PYTHON) -m lorascope.training.config -c configs/train/base.yaml condition=$(CONDITION)
+
+train: check-env
+	$(PYTHON) -m lorascope.training.train -c configs/train/$(CONDITION).yaml $(ARGS)
+
+train-smoke: check-env
+	TF_DETERMINISTIC_OPS=1 $(PYTHON) -m lorascope.training.train -c configs/train/smoke.yaml $(ARGS)
+
+# Compare the encoder with and without an adapter (docs/probes.md). ADAPTER is a folder or an
+# MLflow address, and defaults to the newest registered adapter of the condition.
+ADAPTER ?= models:/lorascope-$(CONDITION)@newest
+
+probe: check-env
+	@$(PYTHON) -m lorascope.probes.run --adapter $(ADAPTER) --condition $(CONDITION) $(ARGS)
 
 clean: check-env
 	rm -rf build dist htmlcov .coverage .coverage.* .pytest_cache .mypy_cache .ruff_cache .hypothesis

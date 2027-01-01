@@ -1,10 +1,10 @@
 # Architecture
 
 LoRAscope loads the released weights of a brain foundation model into a TensorFlow encoder.
-Later phases will attach LoRA adapters to its attention layers, train them on public
-recordings, and compare the network's internal representations before and after adaptation.
+It attaches LoRA adapters to the attention layers and trains them on public recordings. Later
+phases will compare the network's internal representations before and after adaptation.
 Each stage has its own package under `src/lorascope/`. So far the encoder, the data
-pipeline and the LoRA adapters exist.
+pipeline, the LoRA adapters and their training exist.
 
 ## Encoder
 
@@ -174,7 +174,7 @@ PyTorch's own CPU and CUDA results differ by similar amounts: up to 1.1e-5 in th
 
 There are no float16 fixtures: the checkpoint is float32, and the reference has no float16
 mode. The fixtures contain no weights, so the parity tests need the weights file. Where it is
-missing, `make test` skips them and `make parity` fails.
+missing, `make test-all` skips them and `make parity` fails.
 
 ### Path taken
 
@@ -210,10 +210,23 @@ projection of a frozen encoder. `inject_lora` returns an adapted copy of an enco
 `AdapterRegistry` keeps the trained matrices in `outputs/adapters/`. A new adapter does not
 change the encoder's output by a single bit. [lora.md](lora.md) has the details.
 
+## Training
+
+`lorascope.training` trains one adapter per condition. Part of each window is hidden, and the
+adapted encoder has to produce the same output as the frozen encoder does for the complete window.
+MLflow records every run and keeps the adapters under names with movable aliases, through which
+later phases load them. [training.md](training.md) has the details.
+
+## Probes
+
+`lorascope.probes` measures what an adapter changes inside the encoder: the similarity of each layer
+with the frozen encoder, the attention maps, how well labels can be read, the weight changes, and the
+effect of switching off single blocks. By default it compares 13 layers: the attention and MLP output
+of all 6 blocks, and the final output. It runs during training and as a command.
+[probes.md](probes.md) has the details.
+
 ## TODO
 
-- [ ] Training: loop, experiment tracking and where adapters are saved (Phase 6)
-- [ ] Probes: which layers are compared, and how (Phase 7)
 - [ ] API: endpoints and response schemas (Phase 8)
 - [ ] Serving: export format and container layout (Phase 9)
 - [ ] Diagram of how data moves between the packages
