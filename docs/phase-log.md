@@ -262,3 +262,58 @@ Notes for later phases:
   the cross-validated metrics instead.
 - **A probe with ablation takes too long for a web request.** Phase 8 should read the files or run
   it in the background.
+
+## Phase 8: analysis API (2027-01-01)
+
+Branch: `feat/serving-api`
+
+Created:
+
+- `src/lorascope/api/`: settings, schemas, registry client, caches, routes, errors, logs and metrics
+- `ProbeRunner.compare_two_adapters`, which compares two adapters with each other
+- `make api` and `make openapi`
+- Unit tests with a mocked MLflow, and tests over HTTP on a small random encoder and, on the GPU, on
+  the released weights and real recordings
+- `docs/api.md`
+
+Result: every endpoint answers on the trained adapters. The times are in [api.md](api.md#limitations).
+
+Changes to earlier phases:
+
+- **`read_rows` in `lorascope.data.manifest`** reads a few windows of a tensor file without unpacking all of
+  it. Until now, only whole files were loaded.
+- **`delta_similarity` is separate** from `delta_similarity_across_adapters`, because the API has
+  encoders and not saved adapters.
+- **`share_frozen_weights` in `lorascope.lora`** lets adapted encoders use the original's frozen weights.
+  `inject_lora` copies them, so eight adapters would have needed eight copies. It replaces the
+  TensorFlow variable inside each Keras variable, for which Keras has no public function.
+- **`list_modalities` in `lorascope.encoder.weights`** lists the modalities of a weights file.
+- **New dependencies:** `pydantic-settings`, `prometheus-client`, and `httpx2` for the tests. Starlette's
+  test client now uses `httpx2` and warns about `httpx`.
+
+Decisions that differ from the plan:
+
+- **`latest` stands for the alias `newest`,** because MLflow reserves `latest`. Otherwise nobody could
+  promote an older version.
+- **CKA between an adapter and the frozen encoder is not symmetric,** and its diagonal is not 1. The
+  plan expected both, but they only hold for two encoders with the same activations. The tests check
+  them for an adapter against itself, and for an adapter that changes nothing.
+- **`/probes/cka` has `log_to_mlflow`.** The plan described it, but left it out of the request.
+- **`probe_config.output_dir` is refused** in a request, and `max_tokens` is limited to 4,096.
+- **Files of probes have their own endpoint,** `/api/artifacts/<ID>/<name>`, because most results are not
+  in MLflow. The newest 200 results are kept.
+- **The durations come from one histogram,** that of `prometheus-fastapi-instrumentator`, with buckets of
+  up to five minutes. `TimingMiddleware` writes the log line.
+- **The corpus and the probes have their own modules,** `corpus.py` and `probing.py`.
+- **Undefined similarities are left out,** because JSON has no NaN.
+- **MLflow's own tags are not returned.** They hold the user's login name and file paths.
+
+Notes for later phases:
+
+- **There is no authentication,** and the default address is open to the network. Phase 9 should put a
+  proxy in front, or publish the port only on the local machine.
+- **Probes run one after another in the server process.** More throughput needs workers with a shared
+  queue, and there is room for few of them on a GPU with 6 GB.
+- **Results are on the disk of one server.** Several servers need shared storage for them.
+- **Every adapted encoder builds its own graphs.** The weights are shared, but the first request
+  for a version still takes seconds.
