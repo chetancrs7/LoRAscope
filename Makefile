@@ -14,7 +14,7 @@ ARGS ?=
 	data-download data-preprocess data-split data-tensorize data-manifest data-all data-check \
 	docker-prepare docker-build docker-up docker-up-gpu docker-down docker-logs docker-ps \
 	docker-smoke docker-constraints promote test-e2e \
-	ci-lint ci-typecheck ci-test ci-build ci-all
+	ci-lint ci-typecheck ci-test ci-build ci-all demo demo-teardown
 
 lint: check-env
 	$(PYTHON) -m ruff check src tests scripts
@@ -136,6 +136,14 @@ docker-ps:
 
 docker-smoke: check-env
 	PYTHON="$(PYTHON)" DOCKER="$(DOCKER)" bash scripts/smoke_test.sh
+
+# Everything once, on the CPU (docs/reproduction.md). The stack keeps running, unless DEMO_TEARDOWN=1.
+demo: check-env
+	PYTHON="$(PYTHON)" DOCKER="$(DOCKER)" bash scripts/demo.sh
+
+# Stops the stack and deletes the demo's answers. The demo's run and adapter stay in MLflow.
+demo-teardown: docker-down
+	rm -rf outputs/demo
 
 # The versions in the active environment, which the images then use too
 docker-constraints:

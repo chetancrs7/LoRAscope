@@ -132,7 +132,7 @@ MLFLOW_ALLOW_FILE_STORE=true mlflow ui --backend-store-uri file:./mlruns
 2. **Logging** copies that folder to the run's artifacts.
 3. **Registration** adds a version of the model `lorascope-<condition>` and points the alias
    `newest` to it. `tracking.extra_aliases` sets further aliases.
-4. **Later phases** load an adapter by its alias:
+4. **Probes, the API and the deployment** load an adapter by its alias:
 
 ```python
 from lorascope.lora import apply_adapter
@@ -168,7 +168,10 @@ The alias is called `newest` and not `latest`, because MLflow reserves that name
    python -m lorascope.training.train -c config.yaml checkpoint_dir=outputs/checkpoints/again
    ```
 
-4. Compare the printed `config_hash` and metrics with those of the run. Both must be equal.
+4. Compare the printed `config_hash` and metrics with those of the run. The hash must be equal, and the metrics must agree
+   within the [tolerance](reproduction.md#check-the-result).
+
+[reproduction.md](reproduction.md) has more detail, the expected values of all runs, and a checklist.
 
 The seed determines the initial A matrices, the batches, the masks and the dropout.
 TensorFlow is switched to deterministic operations. If a GPU operation has no deterministic

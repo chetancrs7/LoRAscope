@@ -17,5 +17,5 @@ the encoder, the LoRA layers, training or the data pipeline, also give the resul
 - [ ] Lint passed locally (`make ci-lint`)
 - [ ] Type-check passed locally (`make ci-typecheck`)
 - [ ] Unit tests pass locally (`make ci-test`)
-- [ ] Docs updated (if user-facing)
+- [ ] Docs and `CHANGELOG.md` updated (if user-facing)
 - [ ] CI passed (link to run):
