@@ -272,6 +272,12 @@ never leads to old weights. [api.md](api.md) has the details.
 
 [deployment.md](deployment.md) has the details.
 
+## CI
+
+Every pull request is linted, type-checked and tested without a GPU, weights or recordings, and the Docker images are
+built but not started. Parity with PyTorch and everything else that needs the real model is only checked locally, or by a
+workflow for a self-hosted runner. [ci.md](ci.md) has the details.
+
 ## TODO
 
 - [ ] Diagram of how data moves between the packages
