@@ -12,7 +12,7 @@ from pydantic import ValidationError
 from scipy.spatial.distance import jensenshannon
 
 from lorascope.encoder.input_layers import INVALID
-from lorascope.lora import LoRAAdapter, lora_layers
+from lorascope.lora import LoRAAdapter, apply_adapter, lora_layers
 from lorascope.probes import activations
 from lorascope.probes.cka import linear_cka
 from lorascope.probes.config import ProbeConfig
@@ -306,3 +306,78 @@ def test_probes_do_not_change_the_training(tmp_path):
     assert probed.steps == plain.steps and probed.evals == plain.evals
     for a, b in zip(first.variables, second.variables, strict=True):
         np.testing.assert_array_equal(a, b)
+
+
+@pytest.fixture(scope="module")
+def other(trainer):
+    """Another adapter for the same encoder."""
+    adapted = apply_adapter(trainer.encoder, trainer.make_adapter())
+    rng = np.random.default_rng(0)
+    for layer in lora_layers(adapted).values():
+        layer.B.assign(rng.normal(0, 0.3, layer.B.shape))
+    return adapted
+
+
+EVERYTHING = ("cka", "procrustes", "delta_similarity", "linear_probe")
+
+
+def test_two_adapters_are_compared(trainer, other, windows, result, tmp_path):
+    runner = ProbeRunner(in_folder(tmp_path), trainer.encoder, trainer.adapted, name="pair")
+    found = runner.compare_two_adapters(trainer.adapted, other, windows, EVERYTHING)
+    metrics, artifacts = found["metrics"], found["artifacts"]
+    assert set(metrics) == {*EVERYTHING, "procrustes_relative"}
+
+    inputs = {name: values for name, values in windows.items() if name != "label"}
+    few = {name: values[activations.evenly_spaced(30, 6)] for name, values in inputs.items()}
+    a, b = (encoder.get_layer_activations(few, LAYERS) for encoder in (trainer.adapted, other))
+    valid = np.asarray(a["output"]).any(-1)
+    for name in LAYERS:
+        x, y = a[name].numpy()[valid], b[name].numpy()[valid]
+        assert metrics["cka"][name] == pytest.approx(float(linear_cka(x, y)), abs=1e-5)
+        distance = float(procrustes_distance(x, y))
+        assert metrics["procrustes"][name] == pytest.approx(distance, rel=1e-4)
+        size = np.sqrt(((x - x.mean(0)) ** 2).sum() / len(x))
+        assert metrics["procrustes_relative"][name] == pytest.approx(distance / size, rel=1e-4)
+    np.testing.assert_allclose(
+        np.diag(artifacts["cka_matrix.npy"]), list(metrics["cka"].values()), rtol=1e-6
+    )
+    assert artifacts["layer_order.json"] == list(LAYERS)
+
+    deltas = [
+        {path: layer.lora_delta().numpy() for path, layer in lora_layers(encoder).items()}
+        for encoder in (trainer.adapted, other)
+    ]
+    assert set(metrics["delta_similarity"]) == {*deltas[0], "overall"}
+    for path in deltas[0]:
+        x, y = (delta[path].ravel() for delta in deltas)
+        cosine = x @ y / np.linalg.norm(x) / np.linalg.norm(y)
+        assert metrics["delta_similarity"][path] == pytest.approx(cosine, abs=1e-5)
+
+    probes = metrics["linear_probe"]
+    assert set(probes) == {f"{side}/{name}" for side in "ab" for name in LAYERS} | {"chance"}
+    assert probes["chance"] == result["metrics"]["linear_probe/chance"]
+    for name in LAYERS:  # the same as when the first adapter is probed alone
+        alone = result["metrics"][f"linear_probe/accuracy_{name.replace('/', '_')}"]
+        assert probes[f"a/{name}"] == alone
+    assert {path.name for path in (tmp_path / "pair").iterdir()} == set(artifacts)
+
+
+def test_an_adapter_compared_with_itself(trainer, windows, tmp_path):
+    runner = ProbeRunner(in_folder(tmp_path), trainer.encoder, trainer.adapted)
+    found = runner.compare_two_adapters(trainer.adapted, trainer.adapted, windows)["metrics"]
+    assert set(found) == {"cka", "procrustes", "procrustes_relative", "delta_similarity"}
+    for name, values in found.items():
+        expected = 0 if name.startswith("procrustes") else 1
+        assert list(values.values()) == pytest.approx([expected] * len(values), abs=2e-3)
+
+
+def test_what_cannot_be_compared_is_left_out(trainer, other, windows, tmp_path):
+    nothing = apply_adapter(trainer.encoder, trainer.make_adapter())
+    for layer in lora_layers(nothing).values():
+        layer.B.assign(0 * layer.B)
+    runner = ProbeRunner(in_folder(tmp_path), trainer.encoder, trainer.adapted)
+    few = {name: values[:4] for name, values in windows.items()}
+    include = ("delta_similarity", "linear_probe")
+    found = runner.compare_two_adapters(other, nothing, few, include)
+    assert found["metrics"] == {"delta_similarity": {}}
+    assert "needs 3 windows" in found["artifacts"]["linear_probes_skipped.json"]["reason"]

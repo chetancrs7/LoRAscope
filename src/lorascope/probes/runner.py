@@ -2,7 +2,7 @@
 
 import json
 import pickle
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -25,11 +25,11 @@ from lorascope.probes.activations import (
 )
 from lorascope.probes.attention_divergence import attention_divergence_per_layer
 from lorascope.probes.cka import cka_matrix
-from lorascope.probes.config import ProbeConfig
+from lorascope.probes.config import Comparison, ProbeConfig
 from lorascope.probes.layer_ablation import ablation_effect, adapted_blocks, block_name
 from lorascope.probes.linear_probe import probe_all_layers
 from lorascope.probes.procrustes import procrustes_per_layer, spread
-from lorascope.probes.weight_delta import delta_per_module
+from lorascope.probes.weight_delta import delta_per_module, delta_similarity
 from lorascope.training import tracking
 
 Array = npt.NDArray[Any]
@@ -138,14 +138,7 @@ class ProbeRunner:
         metrics: dict[str, float] = {}
         artifacts: dict[str, Any] = {}
 
-        names = list(dict.fromkeys([*self.layer_names, "output"]))
-        base = layer_activations(self.encoder, few, names)
-        valid = valid_tokens(base["output"])
-        base = select_tokens(base, valid, config.max_tokens)
-        adapted = select_tokens(
-            layer_activations(self.adapted, few, names), valid, config.max_tokens
-        )
-        base, adapted = ({n: x[n] for n in self.layer_names} for x in (base, adapted))
+        base, adapted, valid = self._tokens(self.encoder, self.adapted, few)
         self._run_cka(base, adapted, metrics, artifacts)
         if config.procrustes.enabled:
             self._run_procrustes(base, adapted, metrics)
@@ -172,6 +165,88 @@ class ProbeRunner:
             tracking.log_probe_artifacts(paths, f"probes/step_{step:06d}")
             tracking.log_probe_metrics(metrics, step)
         return {"metrics": metrics, "artifacts": artifacts}
+
+    def compare_two_adapters(
+        self,
+        encoder_a: Encoder,
+        encoder_b: Encoder,
+        batch: Windows,
+        include: Sequence[Comparison] = ("cka", "procrustes", "delta_similarity"),
+    ) -> dict[str, Any]:
+        """Compare two adapted encoders with each other, instead of with the frozen one.
+
+        ``metrics`` has one dictionary for each comparison in ``include``:
+
+        - ``cka`` and ``procrustes`` by layer. ``procrustes_relative`` is the distance divided
+          by the spread of the activations of ``encoder_a``.
+        - ``delta_similarity``: the cosine similarity of the weight changes by module, and
+          ``overall``. Those that are undefined, because a change is zero or the adapters have no
+          module in common, are left out.
+        - ``linear_probe``: the accuracy by layer as ``a/<layer>`` and ``b/<layer>``, and
+          ``chance``. It is left out if there are too few labels; an artifact has the reason.
+
+        ``artifacts`` are written to disk as ``run`` does it.
+        """
+        config = self.config
+        inputs = {name: values for name, values in batch.items() if name != "label"}
+        few = _take(inputs, config.batch_size)
+        metrics: dict[str, dict[str, float]] = {}
+        artifacts: dict[str, Any] = {}
+        if {"cka", "procrustes"} & set(include):
+            a, b, _ = self._tokens(encoder_a, encoder_b, few)
+        if "cka" in include:
+            result = cka_matrix(a, b, config.cka.kernel, config.cka.sigma)
+            metrics["cka"] = {name: float(value) for name, value in result["per_layer"].items()}
+            artifacts["cka_matrix.npy"] = result["matrix"].numpy()
+            artifacts["layer_order.json"] = result["layer_order"]
+        if "procrustes" in include:
+            distances = {name: float(v) for name, v in procrustes_per_layer(a, b).items()}
+            metrics["procrustes"] = distances
+            metrics["procrustes_relative"] = {
+                name: float(tf.math.divide_no_nan(distance, spread(a[name])))
+                for name, distance in distances.items()
+            }
+        if "delta_similarity" in include:
+            deltas = [
+                {path: layer.lora_delta().numpy() for path, layer in lora_layers(encoder).items()}
+                for encoder in (encoder_a, encoder_b)
+            ]
+            values = {}
+            if deltas[0].keys() & deltas[1].keys():
+                similarity = delta_similarity(deltas)
+                values = {**similarity["summary"], "overall": float(similarity["matrix"][0, 1])}
+            metrics["delta_similarity"] = {k: v for k, v in values.items() if np.isfinite(v)}
+        if "linear_probe" in include:
+            labels = self.labels if self.labels is not None else batch.get("label")
+            results = {
+                side: self._probe(encoder, inputs, labels)
+                for side, encoder in (("a", encoder_a), ("b", encoder_b))
+            }
+            if results["a"]["skipped"]:
+                artifacts["linear_probes_skipped.json"] = {"reason": results["a"]["reason"]}
+            else:
+                metrics["linear_probe"] = {
+                    f"{side}/{name}": float(accuracy)
+                    for side, result in results.items()
+                    for name, accuracy in result["per_layer"].items()
+                } | {"chance": results["a"]["chance"]}
+        artifacts["summary.json"] = {
+            "config": config.model_dump(mode="json"),
+            "windows": len(inputs["x"]),
+            "metrics": metrics,
+        }
+        write_artifacts(artifacts, config.output_dir / (self.name or "unnamed"))
+        return {"metrics": metrics, "artifacts": artifacts}
+
+    def _tokens(self, first: Encoder, second: Encoder, inputs: Windows) -> tuple[Any, Any, Any]:
+        """The same tokens from the layers of two encoders, and which tokens are valid."""
+        names = list(dict.fromkeys([*self.layer_names, "output"]))
+        a = layer_activations(first, inputs, names)
+        valid = valid_tokens(a["output"])
+        a = select_tokens(a, valid, self.config.max_tokens)
+        b = select_tokens(layer_activations(second, inputs, names), valid, self.config.max_tokens)
+        a, b = ({name: x[name] for name in self.layer_names} for x in (a, b))
+        return a, b, valid
 
     def _run_cka(self, base: Any, adapted: Any, metrics: Any, artifacts: Any) -> None:
         result = cka_matrix(base, adapted, self.config.cka.kernel, self.config.cka.sigma)
