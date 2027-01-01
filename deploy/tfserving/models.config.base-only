@@ -1,0 +1,9 @@
+# Used until an adapter is promoted: the server would not start with a model that has no version
+model_config_list {
+  config {
+    name: "encoder_base"
+    base_path: "/models/encoder_base"
+    model_platform: "tensorflow"
+    model_version_policy { specific { versions: 1 } }
+  }
+}

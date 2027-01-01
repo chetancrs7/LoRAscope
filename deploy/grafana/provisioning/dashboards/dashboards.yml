@@ -1,0 +1,10 @@
+apiVersion: 1
+providers:
+  - name: LoRAscope
+    orgId: 1
+    folder: ""
+    type: file
+    # Up to 10, Grafana waits for file events instead, which do not arrive from every kind of mount.
+    updateIntervalSeconds: 30
+    options:
+      path: /var/lib/grafana/dashboards

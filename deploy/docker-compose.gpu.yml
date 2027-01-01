@@ -1,0 +1,25 @@
+# Added to docker-compose.yml by `make docker-up-gpu`. Needs an NVIDIA GPU and its container toolkit.
+
+services:
+  tfserving:
+    image: tensorflow/serving:2.22.0-gpu
+    environment: &gpu
+      # Both servers share one GPU, so neither may reserve all of its memory.
+      TF_FORCE_GPU_ALLOW_GROWTH: "true"
+      # TensorFlow's default on recent GPUs is TF32, which changes the outputs by about 1e-2.
+      NVIDIA_TF32_OVERRIDE: "0"
+    deploy: &one-gpu
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+
+  lorascope-api:
+    image: lorascope-api:gpu
+    build:
+      args:
+        TENSORFLOW_EXTRA: "[and-cuda]"
+    environment: *gpu
+    deploy: *one-gpu
