@@ -7,6 +7,7 @@ from lorascope.lora.inject import (
     inject_lora,
     list_targets,
     lora_layers,
+    share_frozen_weights,
 )
 from lorascope.lora.layer import LoRALinear, wrap
 
@@ -21,5 +22,6 @@ __all__ = [
     "list_targets",
     "load_lora_config",
     "lora_layers",
+    "share_frozen_weights",
     "wrap",
 ]

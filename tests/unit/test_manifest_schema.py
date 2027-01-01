@@ -39,53 +39,8 @@ def test_manifest_repeats_the_configuration(name):
 # The rest needs no data.
 
 
-def small_manifest():
-    condition = {
-        **{key: "x" for key in ("name", "description", "dataset_version", "population")},
-        "dataset_id": "ds000001",
-        "modality": "eeg",
-        "task": ["rest"],
-        "subjects": ["1", "2", "3"],
-        "num_windows": 6,
-        "splits": {
-            split: {
-                "subjects": [str(i + 1)],
-                "num_windows": 2,
-                "label_counts": {"rest": 2},
-                "window_ranges": [[2 * i, 2 * i + 2]],
-            }
-            for i, split in enumerate(SPLITS)
-        },
-        "files": {
-            split: {
-                "path": f"{split}.npz",
-                "sha256": "0" * 64,
-                "size_bytes": 1,
-                "input_shape": [2, 4, 200],
-            }
-            for split in SPLITS
-        },
-        "encoder_input_shape": [None, 4, 200],
-        "channel_position_shape": [None, 4, 3],
-        "dtype": "float32",
-        "sampling_rate": 200,
-        "window_len_sec": 1,
-        "preprocessing": {},
-        "windows": [],
-        "split_settings": {},
-        "licence": "CC0",
-    }
-    return {
-        "version": "1.0",
-        "generated_at": "2027-01-01T00:00:00Z",
-        "dvc_pipeline_hash": "0" * 64,
-        "software": {},
-        "conditions": [condition],
-    }
-
-
 def test_small_manifest_is_valid():
-    CorpusManifest.model_validate_json(json.dumps(small_manifest()))
+    CorpusManifest.model_validate_json(json.dumps(data_tools.small_manifest()))
 
 
 @pytest.mark.parametrize(
@@ -102,7 +57,7 @@ def test_small_manifest_is_valid():
     ],
 )
 def test_faulty_manifest_is_rejected(path, value, message):
-    manifest = copy.deepcopy(small_manifest())
+    manifest = copy.deepcopy(data_tools.small_manifest())
     target = manifest["conditions"][0]
     for key in path[:-1]:
         target = target[key]
@@ -112,7 +67,7 @@ def test_faulty_manifest_is_rejected(path, value, message):
 
 
 def test_missing_file_is_reported(tmp_path):
-    manifest = CorpusManifest.model_validate_json(json.dumps(small_manifest()))
+    manifest = CorpusManifest.model_validate_json(json.dumps(data_tools.small_manifest()))
     with pytest.raises(ValueError, match="missing"):
         validate_files(manifest, tmp_path)
     (tmp_path / "train.npz").write_bytes(b"1")

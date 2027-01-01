@@ -1,6 +1,8 @@
 """Saved adapters, the registry, and the files in ``configs/lora``."""
 
+import gc
 import json
+import weakref
 
 import numpy as np
 import pytest
@@ -16,6 +18,7 @@ from lorascope.lora import (
     list_targets,
     load_lora_config,
     lora_layers,
+    share_frozen_weights,
 )
 from tests.data_tools import CONFIGS, ROOT
 from tests.small_encoder import INPUTS, make_inputs, write_checkpoint, write_refs
@@ -106,6 +109,35 @@ def test_switching_adapters_reuses_the_layers(encoders, make_adapter):
     assert np.abs(first(inputs) - second(inputs)).max() > 1e-6
     assert apply_adapter(second, adapter) is second
     np.testing.assert_array_equal(second(inputs), first(inputs))
+
+
+@pytest.mark.parametrize("modality", list(INPUTS))
+def test_frozen_weights_can_be_shared(modality, encoders, make_adapter):
+    """The output stays the same to the last bit, and the copies are gone."""
+    encoder = encoders[modality]
+    before = [variable.numpy() for variable in encoder.model.weights]
+    _, adapter = make_adapter("a", 0, modality)
+    separate, shared = apply_adapter(encoder, adapter), apply_adapter(encoder, adapter)
+    copies = [weakref.ref(v._value) for v in shared.model.weights]
+    share_frozen_weights(shared, encoder)
+    gc.collect()
+    assert sum(copy() is not None for copy in copies) == 2 * len(adapter.weights)
+
+    inputs = make_inputs(modality)
+    np.testing.assert_array_equal(shared(inputs), separate(inputs))
+    assert np.abs(shared(inputs) - encoder(inputs)).max() > 1e-3
+    own = {id(v._value) for v in shared.model.weights}
+    assert {id(v._value) for v in encoder.model.weights} < own
+    for variable, value in zip(encoder.model.weights, before, strict=True):
+        np.testing.assert_array_equal(variable, value)
+
+
+def test_only_the_encoder_it_was_made_from_can_share(encoders, make_adapter):
+    other = encoders["eeg"].copy()
+    other.model.weights[0].assign(other.model.weights[0] + 1)
+    for encoder in (other, encoders["fnirs"]):
+        with pytest.raises(ValueError, match="not made from this encoder"):
+            share_frozen_weights(make_adapter("a", 0)[0], encoder)
 
 
 def test_unfit_adapters_are_rejected(encoders, make_adapter, refs):

@@ -57,6 +57,9 @@ registry.add(adapter, overwrite=True)
 restored = apply_adapter(encoder, registry.get("example"))
 ```
 
+`share_frozen_weights(adapted, encoder)` makes an adapted copy use the original's frozen weights, which
+saves memory if many adapters are loaded at once. The analysis API does that.
+
 `apply_adapter` also accepts an encoder that already has fitting LoRA layers. It then replaces
 their `A` and `B` in place, which is faster than building new layers.
 

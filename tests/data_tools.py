@@ -68,3 +68,49 @@ def batch(name: str, split: str, count: int) -> dict[str, Any]:
         "x": first_rows(path, "inputs", count),
         "channel_positions": first_rows(path, "channel_positions", count),
     }
+
+
+def small_manifest() -> dict[str, Any]:
+    """A valid manifest of one condition, whose files do not exist."""
+    condition = {
+        **{key: "x" for key in ("name", "description", "dataset_version", "population")},
+        "dataset_id": "ds000001",
+        "modality": "eeg",
+        "task": ["rest"],
+        "subjects": ["1", "2", "3"],
+        "num_windows": 6,
+        "splits": {
+            split: {
+                "subjects": [str(i + 1)],
+                "num_windows": 2,
+                "label_counts": {"rest": 2},
+                "window_ranges": [[2 * i, 2 * i + 2]],
+            }
+            for i, split in enumerate(SPLITS)
+        },
+        "files": {
+            split: {
+                "path": f"{split}.npz",
+                "sha256": "0" * 64,
+                "size_bytes": 1,
+                "input_shape": [2, 4, 200],
+            }
+            for split in SPLITS
+        },
+        "encoder_input_shape": [None, 4, 200],
+        "channel_position_shape": [None, 4, 3],
+        "dtype": "float32",
+        "sampling_rate": 200,
+        "window_len_sec": 1,
+        "preprocessing": {},
+        "windows": [],
+        "split_settings": {},
+        "licence": "CC0",
+    }
+    return {
+        "version": "1.0",
+        "generated_at": "2027-01-01T00:00:00Z",
+        "dvc_pipeline_hash": "0" * 64,
+        "software": {},
+        "conditions": [condition],
+    }

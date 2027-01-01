@@ -9,6 +9,8 @@ from lorascope.data.config import StrictModel
 
 Count = Annotated[int, Field(ge=1)]
 Positive = Annotated[float, Field(gt=0, allow_inf_nan=False)]
+#: The ways to compare two adapters with each other.
+Comparison = Literal["cka", "procrustes", "delta_similarity", "linear_probe"]
 
 
 class CKAConfig(StrictModel):

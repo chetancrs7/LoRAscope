@@ -1,6 +1,6 @@
 """The structure of what an adapter adds to the weights. No data and no forward pass needed."""
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from typing import Any, Literal
 
 import numpy as np
@@ -60,18 +60,30 @@ def delta_similarity_across_adapters(adapters: Sequence[LoRAAdapter]) -> dict[st
     1 is the same direction, 0 is unrelated, and -1 is opposite. Returns:
 
     - ``adapters``: the names, in the order of all rows and columns
+    - everything that ``delta_similarity`` returns
+
+    ``ValueError`` if the adapters were made for different encoder weights or have no module
+    in common.
+    """
+    if len({adapter.encoder_sha for adapter in adapters}) != 1:
+        raise ValueError("the adapters must be made for the same encoder weights")
+    return {
+        "adapters": [adapter.name for adapter in adapters],
+        **delta_similarity([adapter.deltas() for adapter in adapters]),
+    }
+
+
+def delta_similarity(deltas: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+    """The same for weight changes that are given by module path, one mapping per adapter.
+
     - ``matrix``: ``(adapters, adapters)``, with all shared modules as one long vector
     - ``modules``: the same matrix for each shared module
     - ``summary``: for each module, the mean over all pairs of different adapters
 
     A module is shared if all adapters change it and it has the same shape in all of them.
     The patch projections of different modalities therefore never are. A change that is zero
-    has no direction, so its similarities are NaN. ``ValueError`` if the adapters were made
-    for different encoder weights or have no module in common.
+    has no direction, so its similarities are NaN. ``ValueError`` if no module is shared.
     """
-    if len({adapter.encoder_sha for adapter in adapters}) != 1:
-        raise ValueError("the adapters must be made for the same encoder weights")
-    deltas = [adapter.deltas() for adapter in adapters]
     shared = [
         path
         for path, first in deltas[0].items()
@@ -85,13 +97,12 @@ def delta_similarity_across_adapters(adapters: Sequence[LoRAAdapter]) -> dict[st
         rows = np.stack([delta[path].ravel() for delta in deltas])
         products[path] = rows @ rows.T
     modules = {path: _cosines(product) for path, product in products.items()}
-    pairs = ~np.eye(len(adapters), dtype=bool)
+    pairs = ~np.eye(len(deltas), dtype=bool)
     return {
-        "adapters": [adapter.name for adapter in adapters],
         "matrix": _cosines(np.sum(list(products.values()), axis=0)),
         "modules": modules,
         "summary": {
-            path: float(values[pairs].mean()) if len(adapters) > 1 else None
+            path: float(values[pairs].mean()) if len(deltas) > 1 else None
             for path, values in modules.items()
         },
     }

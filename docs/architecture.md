@@ -1,10 +1,10 @@
 # Architecture
 
 LoRAscope loads the released weights of a brain foundation model into a TensorFlow encoder.
-It attaches LoRA adapters to the attention layers and trains them on public recordings. Later
-phases will compare the network's internal representations before and after adaptation.
-Each stage has its own package under `src/lorascope/`. So far the encoder, the data
-pipeline, the LoRA adapters and their training exist.
+It attaches LoRA adapters to the attention layers and trains them on public recordings. The
+probes compare the network's internal representations before and after adaptation, and an
+HTTP API makes the results available. Each stage has its own package under `src/lorascope/`.
+Serving the adapted models is still to come.
 
 ## Encoder
 
@@ -225,8 +225,23 @@ effect of switching off single blocks. By default it compares 13 layers: the att
 of all 6 blocks, and the final output. It runs during training and as a command.
 [probes.md](probes.md) has the details.
 
+## Analysis API
+
+`lorascope.api` is a FastAPI application that finds adapters in the MLflow registry, runs probes on
+demand, and returns the metrics and files of runs. It is for analysis and not for inference: a request
+names a condition of the corpus, and can never bring its own recordings.
+
+```text
+request → schemas → registry (MLflow: name and alias → version)
+                  → corpus   (manifest: condition and seed → windows)
+                  → caches   (frozen encoder per modality, adapted encoder per version)
+                  → probes   (one at a time, in a thread)  → response, files, optional MLflow run
+```
+
+Frozen encoders are shared and never modified. Adapted encoders are kept by version, so moving an alias
+never leads to old weights. [api.md](api.md) has the details.
+
 ## TODO
 
-- [ ] API: endpoints and response schemas (Phase 8)
 - [ ] Serving: export format and container layout (Phase 9)
 - [ ] Diagram of how data moves between the packages

@@ -4,7 +4,7 @@ Mechanistic interpretability of LoRA-adapted brain foundation models, implemente
 
 ## Status
 
-Phase 7 — probes complete; analysis API (Phase 8) next.
+Phase 8 — analysis API complete; serving (Phase 9) next.
 
 | Phase | Status |
 |---|---|
@@ -15,8 +15,9 @@ Phase 7 — probes complete; analysis API (Phase 8) next.
 | 5. LoRA layers | Done |
 | 6. Training | Done |
 | 7. Probes | Done |
-| 8. Analysis API | Next |
-| 9–11 | Not started |
+| 8. Analysis API | Done |
+| 9. Serving | Next |
+| 10–11 | Not started |
 
 ## What it does
 
@@ -24,10 +25,11 @@ Phase 7 — probes complete; analysis API (Phase 8) next.
 - Turns five public OpenNeuro datasets (EEG, MEG, iEEG and fNIRS) into tensors for the encoder, with a DVC pipeline. See [docs/data.md](docs/data.md).
 - Trains a LoRA adapter for each dataset by masked reconstruction, and records the runs and adapters with MLflow. See [docs/lora.md](docs/lora.md) and [docs/training.md](docs/training.md).
 - Measures what each adapter changes inside the encoder, with CKA, Procrustes analysis, attention divergence, linear probes, weight analysis and layer ablation. See [docs/probes.md](docs/probes.md).
+- Provides the adapters, probes and results through an HTTP API, which reads recordings only from its own corpus. See [docs/api.md](docs/api.md).
 
 Planned:
 
-- Provide the analyses through an API and serve the adapted models.
+- Serve the adapted models.
 
 ## Repository layout
 
@@ -42,6 +44,7 @@ lorascope/
 │   └── train/                training and probe configs
 ├── data/                     datasets (not committed; tracked by DVC)
 ├── docs/
+│   ├── api.md
 │   ├── architecture.md
 │   ├── data.md
 │   ├── lora.md
@@ -63,6 +66,7 @@ lorascope/
 │       └── utils/            shared helpers
 ├── tests/
 │   ├── __init__.py
+│   ├── api_tools.py
 │   ├── conftest.py
 │   ├── data_tools.py
 │   ├── parity_tools.py
@@ -122,6 +126,8 @@ The tests look for the converted weights in `~/refs/weights/universal-brain-xtin
 | `make train CONDITION=<name>` | Trains an adapter on the GPU |
 | `make train-smoke` | Trains for 20 steps, to check that everything works |
 | `make probe CONDITION=<name>` | Compares the encoder with and without the newest adapter of a condition |
+| `make api` | Starts the analysis API on port 8000 |
+| `make openapi` | Writes the description of the API to `outputs/openapi.json` |
 | `make clean` | Removes caches and build files |
 | `make env-info` | Prints tool versions and GPU details |
 
@@ -145,9 +151,9 @@ LoRAscope does **not** redistribute the weights or the datasets. It loads the we
 | 5 | Keras LoRA layers | `feat/lora-layers` |
 | 6 | Training loop and MLflow tracking | `feat/experiment-tracking` |
 | 7 | Probes: CKA, Procrustes, attention, linear probes, ablation | `feat/mechanistic-probes` |
-| 8 | FastAPI analysis API | `feat/analysis-api` |
+| 8 | FastAPI analysis API | `feat/serving-api` |
 | 9 | TF Serving and Docker | `feat/serving` |
 | 10 | Continuous integration | `ci/workflows` |
 | 11 | To be defined | To be defined |
 
-Branch names from Phase 8 onward are provisional.
+Branch names from Phase 9 onward are provisional.
