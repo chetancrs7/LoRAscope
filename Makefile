@@ -10,7 +10,7 @@ CONDITION ?= eeg_oddball
 ARGS ?=
 
 .PHONY: lint format test test-all test-gpu parity clean env-info check-env \
-	config-check train train-smoke probe \
+	config-check train train-smoke probe api openapi \
 	data-download data-preprocess data-split data-tensorize data-manifest data-all data-check
 
 lint: check-env
@@ -63,6 +63,15 @@ ADAPTER ?= models:/lorascope-$(CONDITION)@newest
 
 probe: check-env
 	@$(PYTHON) -m lorascope.probes.run --adapter $(ADAPTER) --condition $(CONDITION) $(ARGS)
+
+# The analysis API (docs/api.md). Its settings are the environment variables LORASCOPE_*.
+api: check-env
+	LORASCOPE_GIT_SHA=$$(git rev-parse HEAD) \
+	LORASCOPE_GIT_DIRTY=$$(test -z "$$(git status --porcelain)" && echo false || echo true) \
+	$(PYTHON) -m lorascope.api
+
+openapi: check-env
+	$(PYTHON) -m lorascope.api --openapi outputs/openapi.json
 
 clean: check-env
 	rm -rf build dist htmlcov .coverage .coverage.* .pytest_cache .mypy_cache .ruff_cache .hypothesis
