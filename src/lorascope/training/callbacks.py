@@ -1,19 +1,20 @@
-"""What happens around the training steps: logging, checkpoints, and a place for probes.
+"""What happens around the training steps: logging, probes and checkpoints.
 
 A callback sees the whole trainer as ``self.trainer``, with the frozen encoder in
-``trainer.encoder`` and the adapted one in ``trainer.adapted``. Phase 7 can therefore add
-probes as callbacks, without changing the training loop.
+``trainer.encoder`` and the adapted one in ``trainer.adapted``.
 """
 
-import json
 import shutil
 from collections.abc import Mapping
-from pathlib import Path
 from typing import TYPE_CHECKING, Any, ClassVar
+
+import mlflow
+import tensorflow as tf
 
 from lorascope.training import tracking
 
 if TYPE_CHECKING:
+    from lorascope.probes.runner import ProbeRunner
     from lorascope.training.trainer import AdapterTrainer
 
 Logs = Mapping[str, Any]
@@ -99,18 +100,32 @@ class CheckpointCallback(Callback):
                 shutil.rmtree(folder)
 
 
-class Phase7ProbeSlot(Callback):
-    """Marks a place for a mechanistic probe. It does not probe anything.
+class MechanisticProbeCallback(Callback):
+    """Probes the adapter every ``every_n_steps``, and after the last step.
 
-    After every evaluation it appends a line with the step and the run to ``queue_path``.
-    Phase 7 will replace it with a callback that runs probes and logs the results to the same
-    run.
+    The ``ProbeRunner`` logs the results to the active MLflow run, at the step of the training.
+    ``val_dataset`` has dictionaries of windows, of which the first is used every time.
+
+    Put it before ``CheckpointCallback``: then a checkpoint never holds a step whose probes
+    are missing. Steps that a resumed run repeats are not probed again.
     """
 
-    def __init__(self, queue_path: str | Path) -> None:
-        self.queue_path = Path(queue_path)
+    def __init__(
+        self, probe_runner: "ProbeRunner", every_n_steps: int, val_dataset: tf.data.Dataset
+    ) -> None:
+        self.probe_runner = probe_runner
+        self.every_n_steps = every_n_steps
+        self.windows = next(iter(val_dataset.take(1).as_numpy_iterator()))
+        self._last_step = -1
 
-    def on_eval_end(self, step: int, logs: Logs) -> None:
-        self.queue_path.parent.mkdir(parents=True, exist_ok=True)
-        with self.queue_path.open("a", encoding="utf-8") as file:
-            file.write(json.dumps({"step": step, "run_id": self.trainer.run_id}) + "\n")
+    def on_train_begin(self, logs: Logs) -> None:
+        if mlflow.active_run() is not None:
+            steps = tracking.logged_steps().items()
+            self._last_step = max(
+                (step for name, step in steps if name.startswith("probe/")), default=-1
+            )
+
+    def on_step_end(self, step: int, logs: Logs) -> None:
+        due = step % self.every_n_steps == 0 or step == self.trainer.config.max_steps
+        if due and step > self._last_step:
+            self.probe_runner.run(self.windows, step, mlflow.active_run())

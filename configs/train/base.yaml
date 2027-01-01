@@ -43,4 +43,31 @@ tracking:
   register_alias: newest    # MLflow reserves the alias "latest"
   extra_aliases: []
 
-probe_slots: []             # Phase 7 fills this
+probes:                     # what an adapter changes; docs/probes.md explains them
+  enabled: true
+  every_n_steps: 200        # and after the last step
+  batch_size: 8             # validation windows, for all probes but the linear one
+  max_tokens: 4096          # of these windows, for CKA and Procrustes
+  layer_names: null         # null is all attention and MLP outputs, and the final output
+  output_dir: outputs/probes
+  cka:
+    kernel: linear          # linear | rbf
+    sigma: 1.0              # width of the rbf kernel, times the median distance
+  procrustes:
+    enabled: true
+  attention_divergence:
+    enabled: true
+    reduce: mean            # mean | per_head
+  linear_probe:
+    enabled: true
+    C: 1.0
+    cv_folds: 3
+    pooling: mean           # mean | last
+    max_windows: 256
+  weight_delta:
+    enabled: true
+    aggregate: sum          # sum | mean, over the modules of a block
+  layer_ablation:
+    enabled: false          # slow: one more pass for every block
+    layer_indices: all      # all | list of blocks, where -1 is the patch projection
+    batch_size: 4

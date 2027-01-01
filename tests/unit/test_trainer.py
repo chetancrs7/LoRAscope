@@ -1,13 +1,11 @@
 """The training loop, on small random encoders and the CPU, without MLflow."""
 
-import json
-
 import numpy as np
 import pytest
 
 from lorascope.encoder.input_layers import INVALID
 from lorascope.lora import LoRAAdapter, lora_layers
-from lorascope.training.callbacks import CheckpointCallback, Phase7ProbeSlot
+from lorascope.training.callbacks import CheckpointCallback
 from lorascope.training.trainer import read_marker
 from tests.small_encoder import make_inputs
 from tests.training_tools import Recorder, small_dataset, small_trainer
@@ -185,15 +183,11 @@ def test_the_auxiliary_head_does_not_influence_the_adapter(plain, tmp_path):
 
 
 def test_a_seed_gives_one_result(plain, tmp_path):
-    """Also with a probe slot, which only takes notes."""
     again, other = Recorder(), Recorder()
-    queue = tmp_path / "probes/attention.jsonl"
-    small_trainer(tmp_path, again, Phase7ProbeSlot(queue), name="a").train()
+    small_trainer(tmp_path, again, name="a").train()
     small_trainer(tmp_path, other, name="b", seed=1).train()
     assert again.steps == plain[1].steps and again.evals == plain[1].evals
     assert other.steps != again.steps
-    lines = [json.loads(line) for line in queue.read_text().splitlines()]
-    assert lines == [{"step": step, "run_id": "r1"} for step in (0, 10, 20)]
 
 
 def test_other_trainable_weights_are_an_error(tmp_path, monkeypatch):

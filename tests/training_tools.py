@@ -28,6 +28,7 @@ def smoke_config(folder: Path, name: str = "run", **overrides: Any) -> ResolvedT
         "checkpoint_dir": folder / name,
         "encoder_weights": WEIGHTS,
         "tracking.tracking_uri": f"file:{folder / 'mlruns'}",
+        "probes.output_dir": folder / "probes",
     }
     return load_config(SMOKE, **{**paths, **overrides})
 

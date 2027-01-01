@@ -17,12 +17,13 @@ import tensorflow as tf
 from lorascope.data.manifest import MANIFEST, load_manifest
 from lorascope.encoder import Encoder
 from lorascope.lora.adapter import read_provenance
+from lorascope.probes.runner import ProbeRunner, probe_windows
 from lorascope.training import tracking
 from lorascope.training.callbacks import (
     Callback,
     CheckpointCallback,
     LoraMLflowCallback,
-    Phase7ProbeSlot,
+    MechanisticProbeCallback,
 )
 from lorascope.training.config import ResolvedTrainConfig, load_config
 from lorascope.training.trainer import AdapterTrainer, read_marker
@@ -73,13 +74,14 @@ def load_datasets(config: ResolvedTrainConfig) -> dict[str, tf.data.Dataset]:
     return datasets
 
 
-def make_callbacks(config: ResolvedTrainConfig) -> list[Callback]:
-    folder = Path(config.checkpoint_dir)
-    return [
-        LoraMLflowCallback(),
-        *(Phase7ProbeSlot(folder / "probes" / f"{name}.jsonl") for name in config.probe_slots),
-        CheckpointCallback(config.save_every_steps, config.keep_last_k),
-    ]
+def make_probe_callback(trainer: AdapterTrainer) -> MechanisticProbeCallback:
+    """Probes for the encoders of a trainer that is prepared, on its validation windows."""
+    settings = trainer.config.probes
+    windows = probe_windows(trainer.dataset["val"], settings)
+    with tf.device("CPU"):
+        dataset = tf.data.Dataset.from_tensors(windows)
+    runner = ProbeRunner(settings, trainer.encoder, trainer.adapted)
+    return MechanisticProbeCallback(runner, settings.every_n_steps, dataset)
 
 
 def run_training(
@@ -92,19 +94,16 @@ def run_training(
     marker = read_marker(config.checkpoint_dir)
     run_id = marker["run_id"] if marker else None
     with tracking.start_run(config, read_provenance(encoder).encoder_sha, run_id) as run:
-        callbacks = make_callbacks(config)
-        trainer = AdapterTrainer(
-            config,
-            encoder,
-            datasets,
-            config.lora,
-            [*callbacks, *extra_callbacks],
-            run_id=run.info.run_id,
-        )
+        trainer = AdapterTrainer(config, encoder, datasets, config.lora, run_id=run.info.run_id)
         trainer.prepare()
+        logger = LoraMLflowCallback()
+        trainer.callbacks = [
+            logger,
+            *([make_probe_callback(trainer)] if config.probes.enabled else []),
+            CheckpointCallback(config.save_every_steps, config.keep_last_k),
+            *extra_callbacks,
+        ]
         metrics = trainer.train()
-    logger = callbacks[0]
-    assert isinstance(logger, LoraMLflowCallback)
     settings, version = config.tracking, logger.registered_version
     return TrainingResult(
         run_id=run.info.run_id,

@@ -18,6 +18,7 @@ from pydantic import ConfigDict, Field, field_validator, model_validator
 
 from lorascope.data.config import ConditionConfig, StrictModel
 from lorascope.lora.config import LoRAConfig
+from lorascope.probes.config import ProbeConfig
 
 Count = Annotated[int, Field(ge=1)]
 Positive = Annotated[float, Field(gt=0, allow_inf_nan=False)]
@@ -94,7 +95,7 @@ class ResolvedTrainConfig(StrictModel):
     objective: ObjectiveConfig
     aux_head: AuxHeadConfig | None
     tracking: TrackingConfig
-    probe_slots: tuple[Name, ...]
+    probes: ProbeConfig
 
     @field_validator("precision", mode="before")
     @classmethod
@@ -114,16 +115,20 @@ class ResolvedTrainConfig(StrictModel):
     def config_hash(self) -> str:
         """SHA-256 of the settings that determine the result: the reproducibility key.
 
-        Paths and everything about tracking are left out, because neither they nor the time in
-        ``checkpoint_dir`` change what is computed.
+        Paths, tracking and probes are left out, because neither they nor the time in
+        ``checkpoint_dir`` change the adapter.
         """
         ignored: Any = {
             "checkpoint_dir": True,
             "encoder_weights": True,
             "tracking": True,
+            "probes": True,
             "data": {"output"},
         }
         values = self.model_dump(mode="json", exclude=ignored)
+        # A setting of Phase 6 that never had an effect. Without it, the adapters that were
+        # trained then would seem to have other settings.
+        values["probe_slots"] = []
         return hashlib.sha256(json.dumps(values, sort_keys=True).encode()).hexdigest()
 
     def to_yaml(self) -> str:

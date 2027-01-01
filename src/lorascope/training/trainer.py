@@ -108,13 +108,12 @@ class AdapterTrainer:
         self._eval_step = tf.function(self._compute_eval_step, **options)
 
         self._restore()
-        for callback in self.callbacks:
-            callback.trainer = self
 
     def train(self) -> dict[str, float]:
         """Train up to ``max_steps``, save the adapter, and return the final metrics."""
         config, step = self.config, self.start_step
         for callback in self.callbacks:
+            callback.trainer = self
             callback.on_train_begin({"step": step})
         if step == 0:
             self._evaluate_at(0)

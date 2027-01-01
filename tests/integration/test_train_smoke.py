@@ -39,7 +39,7 @@ class Finished:
 def smoke(tmp_path_factory):
     require_everything()
     folder = tmp_path_factory.mktemp("smoke")
-    config = smoke_config(folder, aux_head={"lr": 1e-3}, probe_slots=["attention"])
+    config = smoke_config(folder, aux_head={"lr": 1e-3})
     capture = Capture()
     result = run_training(config, [capture])
     client = MlflowClient()
@@ -84,7 +84,7 @@ def test_metrics_are_logged_once_per_step(smoke, record_property):
 
 def test_artifacts_are_small_and_hold_no_data(smoke):
     paths = {entry.path for entry in smoke.client.list_artifacts(smoke.result.run_id)}
-    assert paths == {"adapter", "config.yaml"}
+    assert paths == {"adapter", "config.yaml", "probes"}
     files = smoke.client.list_artifacts(smoke.result.run_id, "adapter")
     names = {entry.path.removeprefix("adapter/") for entry in files}
     assert names == {"MLmodel", "adapter.json", "weights.npz", "flavour_config.json"}
@@ -116,8 +116,3 @@ def test_the_adapter_is_registered_under_its_alias(smoke):
     assert version.run_id == smoke.result.run_id
     adapter = mlflow_flavour.load_model("models:/lorascope-smoke@newest")
     assert adapter.name == smoke.config.tracking.run_name
-
-
-def test_the_probe_slot_saw_every_evaluation(smoke):
-    queue = smoke.trainer.checkpoint_dir / "probes/attention.jsonl"
-    assert len(queue.read_text().splitlines()) == 3

@@ -12,10 +12,12 @@ pytestmark = [pytest.mark.integration, pytest.mark.gpu]
 
 def test_resume_continues_the_run(tmp_path, record_property):
     require_everything()
-    whole = run_training(smoke_config(tmp_path, "whole"))
+    probes = {"probes.every_n_steps": 6}
+    whole = run_training(smoke_config(tmp_path, "whole", **probes))
 
-    # Stopped at step 13. The last checkpoint is of step 10, but 11 to 13 are logged already.
-    config = smoke_config(tmp_path, "resumed")
+    # Stopped at step 13. The last checkpoint is of step 10, but 11 to 13 are logged already,
+    # and so are the probes of step 12.
+    config = smoke_config(tmp_path, "resumed", **probes)
     with pytest.raises(KeyboardInterrupt):
         run_training(config, [Recorder(stop_at=13)])
     marker = read_marker(config.checkpoint_dir)
@@ -35,6 +37,7 @@ def test_resume_continues_the_run(tmp_path, record_property):
     expected, actual = history(config, whole.run_id), history(config, run_id)
     assert [step for step, _ in actual["train_loss"]] == list(range(1, 21))
     assert [step for step, _ in actual["val_loss"]] == [0, 10, 20]
+    assert [step for step, _ in actual["probe/cka/output"]] == [6, 12, 18, 20]
     assert actual == expected
     assert resumed.metrics == whole.metrics
     record_property("val_loss", actual["val_loss"])
