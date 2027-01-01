@@ -317,3 +317,62 @@ Notes for later phases:
 - **Results are on the disk of one server.** Several servers need shared storage for them.
 - **Every adapted encoder builds its own graphs.** The weights are shared, but the first request
   for a version still takes seconds.
+
+## Phase 9: serving and the Docker stack (2027-01-01)
+
+Branch: `feat/deployment`
+
+Created:
+
+- `src/lorascope/serving/`: SavedModel export, promotion, and a client for TensorFlow Serving
+- `deploy/`: Compose files for the CPU and the GPU, Dockerfiles of the API and MLflow, and the configuration of
+  TensorFlow Serving, Prometheus and Grafana
+- `make docker-up`, `docker-up-gpu`, `docker-down`, `docker-build`, `docker-logs`, `docker-ps`,
+  `docker-smoke`, `docker-constraints`, `promote` and `test-e2e`
+- `scripts/smoke_test.sh`, which checks the running stack, and two Python scripts that it uses
+- Unit tests, a test of the MLflow import, and end-to-end tests of the running stack
+- `docs/deployment.md`
+
+Result: the stack starts healthy, and a promoted adapter is served within seconds and without a restart. On
+the CPU, TensorFlow Serving returns exactly the values of the encoder in a Python process.
+
+Changes to earlier phases:
+
+- **`httpx2` is now a main dependency,** because the client of TensorFlow Serving uses it. The plan named
+  `httpx`, whose successor it is.
+- **The marker `e2e`** is for tests that need the running stack. `make test-all` leaves them out, because
+  one of them changes what is served.
+
+A mistake worth remembering: the first exported SavedModel held the Keras model. TensorFlow's own loader gave
+the right outputs, but TensorFlow Serving answered "Could not find variable". Keras had stored each variable
+twice, and only the unused copy was restored. The export now holds the TensorFlow variables, and the
+round-trip check loads the model in a session, as TensorFlow Serving does.
+
+Decisions that differ from the plan:
+
+- **`encoder_base` is exported,** because the released weights are `safetensors`, which TensorFlow Serving
+  cannot load. Both models are in `outputs/serving/`, and the server mounts that folder read-only.
+- **SavedModels have two inputs,** the signal and `channel_positions`, because every modality but fMRI needs
+  the positions.
+- **The first promotion works without a restart.** With the base-only configuration of the plan, TensorFlow
+  Serving would never have looked for `encoder_champion`. Its start script adds the model when
+  the first version appears.
+- **Only the newest promotion counts as "already promoted",** so that one can go back to an earlier adapter.
+- **MLflow's artifacts go through the server.** With the plan's `--default-artifact-root`, a client outside of
+  the container could not have written them. The server has its own copy of `./mlruns`, whose database
+  is in `outputs/mlflow/`.
+- **MLflow has version 3.19, not 2,** as in the environment that logs the runs. All images have fixed versions,
+  and the Python packages those of `deploy/constraints.txt`.
+- **Ports are only open to this machine,** and can be changed in `.env`.
+- **CKA is checked for an adapter against itself.** The API has no request that compares the frozen encoder
+  with itself.
+- **Predictions are tested with real windows or noise,** not zeros. The encoder ignores silent channels, so zeros
+  give zeros even if the model is broken.
+- **The promotion test needs no GPU,** and is not marked `gpu`.
+
+Notes for later phases:
+
+- **CI without a GPU** can run the unit tests, which include the checks of the Compose files, `docker compose
+  config`, and the builds of both CPU images. The weights and recordings are not available there, so the
+  smoke test cannot run unchanged.
+- **The export tests use small random encoders** and need no weights.

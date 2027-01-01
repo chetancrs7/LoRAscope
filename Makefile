@@ -11,7 +11,9 @@ ARGS ?=
 
 .PHONY: lint format test test-all test-gpu parity clean env-info check-env \
 	config-check train train-smoke probe api openapi \
-	data-download data-preprocess data-split data-tensorize data-manifest data-all data-check
+	data-download data-preprocess data-split data-tensorize data-manifest data-all data-check \
+	docker-prepare docker-build docker-up docker-up-gpu docker-down docker-logs docker-ps \
+	docker-smoke docker-constraints promote test-e2e
 
 lint: check-env
 	$(PYTHON) -m ruff check src tests scripts
@@ -25,9 +27,14 @@ format: check-env
 test: check-env
 	$(PYTHON) -m pytest
 
-# All tests. Those that need weights, data or a GPU are skipped where these are missing.
+# All tests but test-e2e. Those that need weights, data or a GPU are skipped where these are
+# missing.
 test-all: check-env
-	$(PYTHON) -m pytest -m ""
+	$(PYTHON) -m pytest -m "not e2e"
+
+# These need `make docker-up`. They promote another adapter, and then the earlier one again.
+test-e2e: check-env
+	LORASCOPE_REQUIRE=stack $(PYTHON) -m pytest -m e2e
 
 # These two are about the weights and the GPU, so here a missing one is a failure.
 test-gpu: check-env
@@ -72,6 +79,59 @@ api: check-env
 
 openapi: check-env
 	$(PYTHON) -m lorascope.api --openapi outputs/openapi.json
+
+# The Docker stack (docs/deployment.md). Its settings are in .env, which is optional.
+-include .env
+DOCKER ?= docker
+MODALITY ?= eeg
+COMPOSE = GIT_SHA=$$(git rev-parse HEAD) \
+	GIT_DIRTY=$$(test -z "$$(git status --porcelain)" && echo false || echo true) \
+	ENCODER_REPO_SHA=$$(cat ~/refs/universal-brain.pin) HOST_UID=$$(id -u) HOST_GID=$$(id -g) \
+	$(DOCKER) compose $(if $(wildcard .env),--env-file .env) -f deploy/docker-compose.yml
+WITH_GPU = -f deploy/docker-compose.gpu.yml
+
+# Docker would create missing folders as root. The frozen encoder is exported once.
+docker-prepare:
+	@mkdir -p mlruns outputs/mlflow outputs/serving
+	@test -f outputs/serving/encoder_base/1/metadata.json || \
+	CUDA_VISIBLE_DEVICES=-1 $(PYTHON) -m lorascope.serving.export --modality $(MODALITY)
+
+docker-build:
+	$(COMPOSE) build
+
+docker-up: docker-prepare
+	$(COMPOSE) up -d --build --wait
+
+docker-up-gpu: docker-prepare
+	$(COMPOSE) $(WITH_GPU) up -d --build --wait
+
+docker-down:
+	$(COMPOSE) down
+
+docker-logs:
+	$(COMPOSE) logs -f --tail=100
+
+docker-ps:
+	$(COMPOSE) ps
+
+docker-smoke: check-env
+	PYTHON="$(PYTHON)" DOCKER="$(DOCKER)" bash scripts/smoke_test.sh
+
+# The versions in the active environment, which the images then use too
+docker-constraints:
+	{ echo "# The versions in the environment dev-tf, for the Docker images."; \
+	  echo "# Made by: make docker-constraints"; \
+	  uv pip freeze --exclude-editable; } > deploy/constraints.txt
+
+# Serve the adapter that the alias champion points to. VERSION=<n> first points it to a version.
+# For example: make promote ADAPTER=lorascope-eeg_rest_pd VERSION=1
+promote: check-env
+	@test "$(origin ADAPTER)" != file || { \
+	  echo "Usage: make promote ADAPTER=lorascope-<condition> [VERSION=<n>]" >&2; exit 2; }
+	@CUDA_VISIBLE_DEVICES=-1 TF_CPP_MIN_LOG_LEVEL=3 $(PYTHON) -m lorascope.serving.promote \
+	  --adapter $(ADAPTER) --alias $(or $(ALIAS),champion) $(if $(VERSION),--version $(VERSION)) \
+	  --serving-model encoder_champion --serving-dir outputs/serving/encoder_champion \
+	  --tracking-uri $(or $(LORASCOPE_TRACKING_URI),http://localhost:$(or $(MLFLOW_PORT),5000))
 
 clean: check-env
 	rm -rf build dist htmlcov .coverage .coverage.* .pytest_cache .mypy_cache .ruff_cache .hypothesis
