@@ -39,6 +39,7 @@ dependencies = [
     "uvicorn>=0.58,<1",
     "prometheus-fastapi-instrumentator>=8.1,<9",
     "prometheus-client>=0.27,<1",
+    "httpx2>=2.18,<3",  # also for Starlette's test client
 ]
 
 [project.optional-dependencies]
@@ -51,7 +52,6 @@ dev = [
     "pre-commit>=4.7",
     "dvc>=3.68,<4",
     "ipykernel>=7.4",
-    "httpx2>=2.18,<3",  # Starlette's test client needs it
 ]
 
 [tool.hatch.build.targets.wheel]
@@ -92,7 +92,13 @@ ignore_missing_imports = true
 
 # Keras layers derive from untyped classes, and TensorFlow functions return Any.
 [[tool.mypy.overrides]]
-module = ["lorascope.encoder.*", "lorascope.lora.*", "lorascope.probes.*", "lorascope.training.*"]
+module = [
+    "lorascope.encoder.*",
+    "lorascope.lora.*",
+    "lorascope.probes.*",
+    "lorascope.serving.*",
+    "lorascope.training.*",
+]
 disallow_subclassing_any = false
 warn_return_any = false
 
@@ -105,6 +111,7 @@ markers = [
     "unit: fast tests of a single module",
     "integration: tests that cross module boundaries",
     "gpu: tests that need a CUDA GPU",
+    "e2e: tests that need the running Docker stack",
     "slow: tests that take more than half a minute each",
     "parity: tests that compare TensorFlow outputs with the PyTorch reference",
 ]
