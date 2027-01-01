@@ -12,7 +12,7 @@ trained. LoRAscope uses LoRA for two reasons:
 
 - The recordings come from five people per condition, which is too little to retrain the whole
   encoder.
-- The change of each layer is one explicit matrix, `A @ B * scaling`. Later phases can measure
+- The change of each layer is one explicit matrix, `A @ B * scaling`. The probes measure
   it, decompose it and compare it between conditions.
 
 `lorascope.lora` is written from scratch. It uses neither PEFT nor loralib.

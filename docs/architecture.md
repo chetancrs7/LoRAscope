@@ -6,6 +6,54 @@ probes compare the network's internal representations before and after adaptatio
 HTTP API makes the results available. TensorFlow Serving serves one adapted model for inference. Each
 stage has its own package under `src/lorascope/`.
 
+## Overview
+
+```text
+data         OpenNeuro ──► DVC: download, preprocess, split, tensorize, manifest ──► data/
+                                                                                       │
+             released PyTorch weights ──► encoder.npz in ~/refs/weights                │
+                                               │                                       │
+                                               ▼                                       ▼
+training     frozen encoder + LoRA matrices ──► training, with probes of the adapted encoder
+                                                   │ runs, metrics, adapters
+                                                   ▼
+registry     mlflow :5000    lorascope-<condition>, with the aliases newest and champion
+                │                                                │
+                │ make promote: a SavedModel                     │ adapters, by name and alias
+                │ with the adapter in it                         │
+                ▼                                                ▼
+           ┌─ inference plane ──────────────┐   ┌─ analysis plane ───────────────────────┐
+signal ───►│ tfserving :8501                │   │ lorascope-api :8000                    │◄─── condition name
+           │ encoder_base, encoder_champion │   │ encoder and adapters as Python objects │
+tokens ◄───│ final outputs only             │   │ reads the recordings from data/        │───► activations,
+           └───────────────┬────────────────┘   └───────────────────┬────────────────────┘     attention, probes
+                           │ metrics                                │ metrics
+                           ▼                                        ▼
+monitoring   prometheus :9090 ──► grafana :3000
+```
+
+The left plane answers quickly and only returns the final output. The right one can look inside the network, and is for
+analysis. [deployment.md](deployment.md#two-planes) explains why they are separate.
+
+## Reading guide
+
+| Topic | Document |
+|---|---|
+| Run everything once, and repeat a run | [reproduction.md](reproduction.md) |
+| What the results do not show | [limitations.md](limitations.md) |
+| Data: conditions, preprocessing, splits, licences | [data.md](data.md) |
+| LoRA: layers, scaling, targets, adapter files | [lora.md](lora.md) |
+| Training: objective, settings, results, MLflow | [training.md](training.md) |
+| Probes: what they measure, results, metrics | [probes.md](probes.md) |
+| API: endpoints, examples, errors | [api.md](api.md) |
+| Deployment: the Docker stack, promotion, metrics | [deployment.md](deployment.md) |
+| CI: what it checks and what it cannot check | [ci.md](ci.md) |
+| Contributing: set-up, tests, adding probes and conditions | [CONTRIBUTING.md](../CONTRIBUTING.md) |
+| History: what each phase made and decided | [phase-log.md](phase-log.md), [bootstrap-report.md](bootstrap-report.md) |
+| Releases: changes, and how to publish one | [CHANGELOG.md](../CHANGELOG.md), [release-notes.md](release-notes.md) |
+
+The rest of this document describes the encoder in detail, and the other parts briefly.
+
 ## Encoder
 
 `lorascope.encoder` is a TensorFlow port of the encoder of
@@ -215,7 +263,7 @@ change the encoder's output by a single bit. [lora.md](lora.md) has the details.
 `lorascope.training` trains one adapter per condition. Part of each window is hidden, and the
 adapted encoder has to produce the same output as the frozen encoder does for the complete window.
 MLflow records every run and keeps the adapters under names with movable aliases, through which
-later phases load them. [training.md](training.md) has the details.
+the API and the deployment load them. [training.md](training.md) has the details.
 
 ## Probes
 
@@ -243,19 +291,8 @@ never leads to old weights. [api.md](api.md) has the details.
 
 ## Deployment
 
-`lorascope.serving` and `deploy/` turn this into a stack of five containers: `make docker-up`.
-
-```text
- signal ────────► tfserving  encoder_base, encoder_champion ───► output tokens
-                      ▲
-                      │ SavedModel version N+1, loaded without a restart
-                 make promote ◄── alias "champion" ── mlflow  adapters, runs
-                                                        ▲
-                                                        │
- condition name ─► lorascope-api  encoder in memory ────┘ ─────► activations, attention, probes
-
- prometheus ◄── metrics of tfserving and lorascope-api          grafana ◄── prometheus
-```
+`lorascope.serving` and `deploy/` turn this into a stack of five containers: `make docker-up`. The
+[overview](#overview) shows how they are connected.
 
 | File | Contents |
 |---|---|
@@ -277,7 +314,3 @@ never leads to old weights. [api.md](api.md) has the details.
 Every pull request is linted, type-checked and tested without a GPU, weights or recordings, and the Docker images are
 built but not started. Parity with PyTorch and everything else that needs the real model is only checked locally, or by a
 workflow for a self-hosted runner. [ci.md](ci.md) has the details.
-
-## TODO
-
-- [ ] Diagram of how data moves between the packages
