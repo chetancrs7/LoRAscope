@@ -217,9 +217,16 @@ adapted encoder has to produce the same output as the frozen encoder does for th
 MLflow records every run and keeps the adapters under names with movable aliases, through which
 later phases load them. [training.md](training.md) has the details.
 
+## Probes
+
+`lorascope.probes` measures what an adapter changes inside the encoder: the similarity of each layer
+with the frozen encoder, the attention maps, how well labels can be read, the weight changes, and the
+effect of switching off single blocks. By default it compares 13 layers: the attention and MLP output
+of all 6 blocks, and the final output. It runs during training and as a command.
+[probes.md](probes.md) has the details.
+
 ## TODO
 
-- [ ] Probes: which layers are compared, and how (Phase 7)
 - [ ] API: endpoints and response schemas (Phase 8)
 - [ ] Serving: export format and container layout (Phase 9)
 - [ ] Diagram of how data moves between the packages

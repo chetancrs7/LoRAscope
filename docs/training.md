@@ -17,7 +17,7 @@ accepts settings after the file name. It stops if there is no GPU, unless `--cpu
 | `config.py` | composes the settings with Hydra and checks them with Pydantic |
 | `objectives.py` | masked reconstruction, the auxiliary head, the order of batches |
 | `trainer.py` | the training loop, evaluation, checkpoints and resuming |
-| `callbacks.py` | logging, checkpoints, and slots for probes |
+| `callbacks.py` | logging, probes and checkpoints |
 | `tracking.py` | runs, metrics, artifacts and the registry in MLflow |
 | `mlflow_flavour.py` | the format in which MLflow stores adapters |
 | `train.py` | the command |
@@ -50,8 +50,8 @@ test then crashes, and can take the first one with it.
   `${condition}` to choose files, so `load_config` turns `condition=<name>` into the choice of
   the data file, and the other settings follow from that.
 
-`config_hash` is the SHA-256 of all settings that influence the result. Paths and the `tracking`
-section are left out. Two runs with the same hash, code, data and encoder weights give the same
+`config_hash` is the SHA-256 of all settings that influence the adapter. Paths and the sections
+`tracking` and `probes` are left out. Two runs with the same hash, code, data and encoder weights give the same
 adapter.
 
 ## Objective
@@ -109,8 +109,9 @@ code of commit `281709f`. The mean guess always answers with the mean output for
 | Tags | `config_hash`, `encoder_sha`, `dataset_id`, `git_commit`, `git_dirty`, `adapter_name`, `adapter_params`, `adapter_bytes`, `registered_version` |
 | Metrics per step | `train_loss`, `lr`, `grad_norm` (before clipping) |
 | Metrics per evaluation | `val_loss`, and `aux_head_accuracy` and `aux_head_auc` if enabled |
+| Metrics per probed step | `probe/...`, described in [probes.md](probes.md#metrics) |
 | Final metrics | `initial_val_loss`, `final_val_loss`, `final_loss`, `final_step` |
-| Artifacts | `config.yaml` and the folder `adapter/`, about 200 KB |
+| Artifacts | `config.yaml`, the folder `adapter/` of about 200 KB, and `probes/`, about 100 KB per probed step |
 
 Recordings and encoder weights are never logged. `mlruns/` and `outputs/` are not in Git. View
 the runs with:
@@ -194,7 +195,7 @@ outputs/checkpoints/<condition>/<date>-<time>/
 - The result is identical to that of a run without interruption. The optimizer, the dropout and
   the order of batches continue where they were.
 - The same MLflow run continues. Steps after the last checkpoint are computed again, but metrics
-  that were already logged are not logged twice.
+  that were already logged are not logged twice. The same holds for probes.
 - Resuming a finished run trains nothing and registers no new version.
 
 ## The MLflow flavour
@@ -218,12 +219,15 @@ by itself, so `lorascope.lora` is a flavour of its own. A model is this folder:
   part of the model. Phases 8 and 9 load the encoder once and apply adapters to it.
 - **Dependencies:** loading imports neither Hydra nor the training code.
 
-## Probes
+## Probes and other callbacks
 
-`probe_slots` lists names for Phase 7. For each one, a `Phase7ProbeSlot` appends the step and the
-run to `<checkpoint_dir>/probes/<name>.jsonl` after every evaluation. It does not probe anything.
+Every 200 steps and after the last one, `MechanisticProbeCallback` compares the adapted encoder with
+the frozen one and logs the result to the same run. [probes.md](probes.md) explains the probes and
+their settings. They never change the training: a run with `probes.enabled=false` gives exactly the
+same adapter. The times in [Results](#results) are from runs without probes. Each probed step adds 1
+to 20 seconds, depending on the condition, and the first one up to 10 more.
 
-A real probe is a `Callback` with the method `on_eval_end(step, logs)`. It finds the frozen encoder
-in `self.trainer.encoder`, the adapted one in `self.trainer.adapted` and the windows in
-`self.trainer.dataset`. The run is active at that time, so `mlflow.log_metric` and
-`mlflow.log_artifact` write to it.
+`run_training(config, extra_callbacks)` accepts further callbacks. A `Callback` has the methods
+`on_train_begin`, `on_step_end`, `on_eval_end` and `on_train_end`. It finds the frozen encoder in
+`self.trainer.encoder`, the adapted one in `self.trainer.adapted` and the windows in
+`self.trainer.dataset`. The MLflow run is active whenever a callback is called.
