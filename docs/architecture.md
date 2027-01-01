@@ -3,8 +3,8 @@
 LoRAscope loads the released weights of a brain foundation model into a TensorFlow encoder.
 It attaches LoRA adapters to the attention layers and trains them on public recordings. The
 probes compare the network's internal representations before and after adaptation, and an
-HTTP API makes the results available. Each stage has its own package under `src/lorascope/`.
-Serving the adapted models is still to come.
+HTTP API makes the results available. TensorFlow Serving serves one adapted model for inference. Each
+stage has its own package under `src/lorascope/`.
 
 ## Encoder
 
@@ -241,7 +241,37 @@ request → schemas → registry (MLflow: name and alias → version)
 Frozen encoders are shared and never modified. Adapted encoders are kept by version, so moving an alias
 never leads to old weights. [api.md](api.md) has the details.
 
+## Deployment
+
+`lorascope.serving` and `deploy/` turn this into a stack of five containers: `make docker-up`.
+
+```text
+ signal ────────► tfserving  encoder_base, encoder_champion ───► output tokens
+                      ▲
+                      │ SavedModel version N+1, loaded without a restart
+                 make promote ◄── alias "champion" ── mlflow  adapters, runs
+                                                        ▲
+                                                        │
+ condition name ─► lorascope-api  encoder in memory ────┘ ─────► activations, attention, probes
+
+ prometheus ◄── metrics of tfserving and lorascope-api          grafana ◄── prometheus
+```
+
+| File | Contents |
+|---|---|
+| `serving/export.py` | writes an encoder, with or without an adapter, as a versioned SavedModel |
+| `serving/promote.py` | serves the adapter that an MLflow alias points to |
+| `serving/client.py` | asks TensorFlow Serving for outputs |
+| `deploy/` | Compose files, Dockerfiles, and the configuration of every service |
+
+- **The inference plane returns final outputs only,** from a fixed graph. Everything that looks inside the
+  network needs the encoder as Python objects, and runs in the API.
+- **Adapters are baked in** for serving: the SavedModel computes with the frozen kernel and the
+  LoRA matrices, and has no switch for the adapter.
+- **Weights are mounted and never part of an image,** because their licence differs from the code's.
+
+[deployment.md](deployment.md) has the details.
+
 ## TODO
 
-- [ ] Serving: export format and container layout (Phase 9)
 - [ ] Diagram of how data moves between the packages

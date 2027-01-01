@@ -23,6 +23,9 @@ LORASCOPE_HOST=127.0.0.1 make api         # only reachable from this machine
 > reaches it can move aliases and start probes. Outside of a trusted network, set
 > `LORASCOPE_HOST=127.0.0.1` or put a proxy with authentication in front.
 
+The Docker stack runs the same server next to MLflow and TensorFlow Serving, and opens its port to this
+machine only. See [deployment.md](deployment.md).
+
 The server needs the data (`dvc pull` or `make data-all`), the converted encoder weights, and the
 MLflow store with the adapters. `/readyz` says what is missing. Without a GPU, the probes run on the
 CPU. The server logs a warning then, and `/readyz` shows the device.
@@ -519,8 +522,7 @@ of the process. `http_request_duration_seconds` is a histogram whose buckets go 
 - **The first probe is slow,** because the encoder is loaded and its graphs are built. See the
   times below.
 - **There are no partial results.** A response comes when everything is computed.
-- **One server process only.** Each process would load its own encoders and have its own queue. Workers and
-  TF Serving are planned for Phase 9.
+- **One server process only.** Each process would load its own encoders and have its own queue.
 - **Changes of aliases outside the API** take up to 60 seconds.
 
 Times on an RTX 4050 Laptop GPU, for 8 windows unless stated otherwise:

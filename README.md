@@ -4,7 +4,7 @@ Mechanistic interpretability of LoRA-adapted brain foundation models, implemente
 
 ## Status
 
-Phase 8 — analysis API complete; serving (Phase 9) next.
+Phase 9 — serving and the Docker stack complete; continuous integration (Phase 10) next.
 
 | Phase | Status |
 |---|---|
@@ -16,8 +16,9 @@ Phase 8 — analysis API complete; serving (Phase 9) next.
 | 6. Training | Done |
 | 7. Probes | Done |
 | 8. Analysis API | Done |
-| 9. Serving | Next |
-| 10–11 | Not started |
+| 9. Serving | Done |
+| 10. Continuous integration | Next |
+| 11 | Not started |
 
 ## What it does
 
@@ -26,10 +27,7 @@ Phase 8 — analysis API complete; serving (Phase 9) next.
 - Trains a LoRA adapter for each dataset by masked reconstruction, and records the runs and adapters with MLflow. See [docs/lora.md](docs/lora.md) and [docs/training.md](docs/training.md).
 - Measures what each adapter changes inside the encoder, with CKA, Procrustes analysis, attention divergence, linear probes, weight analysis and layer ablation. See [docs/probes.md](docs/probes.md).
 - Provides the adapters, probes and results through an HTTP API, which reads recordings only from its own corpus. See [docs/api.md](docs/api.md).
-
-Planned:
-
-- Serve the adapted models.
+- Serves the encoder with a chosen adapter through TensorFlow Serving, next to the API, MLflow, Prometheus and Grafana, with one command. See [docs/deployment.md](docs/deployment.md).
 
 ## Repository layout
 
@@ -43,15 +41,20 @@ lorascope/
 │   ├── data/                 dataset and preprocessing configs
 │   └── train/                training and probe configs
 ├── data/                     datasets (not committed; tracked by DVC)
+├── deploy/                   Docker stack: Compose, images, Prometheus, Grafana
 ├── docs/
 │   ├── api.md
 │   ├── architecture.md
 │   ├── data.md
+│   ├── deployment.md
 │   ├── lora.md
 │   ├── phase-log.md
 │   ├── probes.md
 │   └── training.md
 ├── scripts/
+│   ├── check_in_process_parity.py
+│   ├── smoke_probes.py
+│   ├── smoke_test.sh         checks the running Docker stack
 │   └── reference/            weight dump, fixtures and ONNX export (ref-torch)
 ├── src/
 │   └── lorascope/
@@ -62,7 +65,7 @@ lorascope/
 │       ├── training/         Phase 6: training loop and MLflow
 │       ├── probes/           Phase 7: comparisons of both encoders
 │       ├── api/              Phase 8: FastAPI analysis API
-│       ├── serving/          Phase 9: TF Serving and Docker
+│       ├── serving/          Phase 9: SavedModels and TF Serving
 │       └── utils/            shared helpers
 ├── tests/
 │   ├── __init__.py
@@ -71,11 +74,14 @@ lorascope/
 │   ├── data_tools.py
 │   ├── parity_tools.py
 │   ├── small_encoder.py
+│   ├── stack_tools.py
 │   ├── training_tools.py
 │   ├── unit/
 │   ├── integration/
 │   └── fixtures/             small golden tensors
 ├── weights/                  model weights (never committed)
+├── .dockerignore
+├── .env.example              settings of the Docker stack
 ├── .gitignore
 ├── .pre-commit-config.yaml
 ├── .python-version
@@ -117,7 +123,7 @@ The tests look for the converted weights in `~/refs/weights/universal-brain-xtin
 | `make lint` | Runs ruff and mypy |
 | `make format` | Applies ruff fixes and formatting |
 | `make test` | Runs the fast unit tests on the CPU |
-| `make test-all` | Runs all tests, and skips those whose weights, data or GPU are missing |
+| `make test-all` | Runs all tests but `test-e2e`, and skips those whose weights, data or GPU are missing |
 | `make test-gpu` | Runs the tests that need a GPU, and fails without one |
 | `make parity` | Compares the encoder with the PyTorch reference and prints a table; fails without the weights |
 | `make data-all` | Downloads and processes all datasets, where out of date |
@@ -128,6 +134,11 @@ The tests look for the converted weights in `~/refs/weights/universal-brain-xtin
 | `make probe CONDITION=<name>` | Compares the encoder with and without the newest adapter of a condition |
 | `make api` | Starts the analysis API on port 8000 |
 | `make openapi` | Writes the description of the API to `outputs/openapi.json` |
+| `make docker-up`, `make docker-up-gpu` | Starts the whole stack in Docker, without or with a GPU |
+| `make docker-smoke` | Checks the running stack, and compares TensorFlow Serving with the encoder |
+| `make promote ADAPTER=<name>` | Serves the adapter that the MLflow alias `champion` points to |
+| `make docker-down` | Stops the stack and keeps its data |
+| `make test-e2e` | Tests the running stack, including a promotion |
 | `make clean` | Removes caches and build files |
 | `make env-info` | Prints tool versions and GPU details |
 
@@ -138,7 +149,7 @@ The tests look for the converted weights in `~/refs/weights/universal-brain-xtin
 - **The reference model weights that LoRAscope uses:** CC BY-NC 4.0, for non-commercial use only.
 - **The datasets that LoRAscope uses:** CC0. See [docs/data.md](docs/data.md#licences).
 
-LoRAscope does **not** redistribute the weights or the datasets. It loads the weights from a local path (`~/refs/weights/`) or from your Hugging Face cache.
+LoRAscope does **not** redistribute the weights or the datasets. It loads the weights from a local path (`~/refs/weights/`) or from your Hugging Face cache. The Docker images contain neither: the stack mounts both.
 
 ## Roadmap
 
@@ -152,8 +163,8 @@ LoRAscope does **not** redistribute the weights or the datasets. It loads the we
 | 6 | Training loop and MLflow tracking | `feat/experiment-tracking` |
 | 7 | Probes: CKA, Procrustes, attention, linear probes, ablation | `feat/mechanistic-probes` |
 | 8 | FastAPI analysis API | `feat/serving-api` |
-| 9 | TF Serving and Docker | `feat/serving` |
+| 9 | TF Serving and Docker | `feat/deployment` |
 | 10 | Continuous integration | `ci/workflows` |
 | 11 | To be defined | To be defined |
 
-Branch names from Phase 9 onward are provisional.
+Branch names from Phase 10 onward are provisional.

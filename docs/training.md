@@ -143,13 +143,16 @@ adapted = apply_adapter(encoder, adapter)
 ```
 
 The folder is the result, and the alias is a movable label that says which version to use. To
-promote an adapter, move an alias. For example, Phase 9 could serve the alias `production`:
+promote an adapter, move an alias. TensorFlow Serving serves the version with the alias `champion`, and
+this command sets the alias and updates what is served
+([deployment.md](deployment.md#promote-an-adapter)):
 
-```python
-from mlflow import MlflowClient
-
-MlflowClient().set_registered_model_alias("lorascope-eeg_rest_pd", "production", "3")
+```bash
+make promote ADAPTER=lorascope-eeg_rest_pd VERSION=3
 ```
+
+The Docker stack has its own MLflow server. Train with
+`ARGS="tracking.tracking_uri=http://localhost:5000"` to log to it.
 
 The alias is called `newest` and not `latest`, because MLflow reserves that name.
 `make train-smoke` uses the model name `lorascope-smoke`, so it never moves these aliases.
