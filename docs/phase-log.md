@@ -426,3 +426,52 @@ Notes for later phases:
 
 - **The repository is public.** Its README could show the status of the CI.
 - **No self-hosted runner is registered,** and the label `run-gpu-parity` does not exist yet.
+
+## Phase 11: documentation and release 0.1.0 (2027-01-01)
+
+Branch: `docs/release`
+
+Created:
+
+- `scripts/demo.sh`, with `make demo` and `make demo-teardown`: the whole pipeline once, on the CPU
+- `docs/reproduction.md`, `docs/limitations.md`, `docs/release-notes.md`
+- `CHANGELOG.md`, `CONTRIBUTING.md`, `CITATION.cff`
+- `tests/integration/test_demo_smoke.py`, the only new test
+
+Rewritten: `README.md`. Changed: `docs/architecture.md` has an overview of the whole system and a reading guide. The version
+is 0.1.0.
+
+Result:
+
+- **`make demo` passes on the CPU,** in a new clone without any earlier run. It took 10:00 minutes, of which 5:06 were the
+  training and about 4 the building and starting of the stack. This is MLflow run `c0b11eba52fa4daa8367e45d636cd208`, from commit
+  `c5bb9b596e`. The README and [reproduction.md](reproduction.md#expected-values) show its numbers.
+- **`DEMO_TEARDOWN=1 make demo` passes, too.** With images already built and the real adapters in MLflow, it took 7:14
+  minutes, and also compared two adapters.
+- **Repeated runs agree.** The real run `4a0e8b90`, trained again for 1000 steps on the GPU, gave the same losses to the last
+  digit. Repeats of the demo's run on the CPU and the GPU changed the losses by less than 1e-6.
+- **All tests pass:** unit, integration, parity, GPU, and the end-to-end tests against a running stack.
+- **The workflows of phase 10 have run on GitHub since,** and passed for
+  [pull request 10](https://github.com/chetancrs7/LoRAscope/pull/10).
+- **The first attempt failed** in the smoke test, which uses the recordings of `eeg_oddball`. The demo now checks for them
+  before it starts anything.
+
+Decisions that differ from the plan:
+
+- **The smoke test runs after the training and the promotion,** not before. Its probes need an adapter in MLflow, and a fresh
+  clone has none.
+- **The demo registers its adapter as `lorascope-demo`.** With the default name, a run of 100 steps would become the newest
+  adapter of `eeg_rest_pd`, which was trained for 1000.
+- **The demo passes `--cpu`,** because training refuses to run without a GPU otherwise.
+- **The demo also needs the Python environment, the converted weights and the data.** Docker alone is not enough, since the
+  training and the SavedModel export run outside the containers. The README says so before the three commands.
+- **The demo was committed before it ran,** so that its run names a commit that contains it. The documents with its results
+  followed.
+- **The citation names "LoRAscope contributors",** like the licence. [release-notes.md](release-notes.md) says how to name
+  people.
+
+Notes for later phases:
+
+- **The tag `v0.1.0` is local.** [release-notes.md](release-notes.md) lists the steps for publishing it.
+- **The stack never ran in the project's own folder,** only in clones on the Windows side, because Docker Desktop's WSL
+  integration is off for the distribution.
