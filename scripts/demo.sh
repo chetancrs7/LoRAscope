@@ -44,7 +44,8 @@ command -v curl > /dev/null || stop "curl is missing"
 for file in weights.meta.txt universal-brain.pin; do
     [ -f "$HOME/refs/$file" ] || stop "$HOME/refs/$file is missing (docs/reproduction.md)"
 done
-for file in data/manifest.json data/processed/$CONDITION; do
+# The smoke test uses the first EEG condition in the manifest, which is eeg_oddball.
+for file in data/manifest.json data/processed/$CONDITION data/processed/eeg_oddball; do
     [ -e "$file" ] || stop "$file is missing. Run make data-all (docs/data.md)"
 done
 rm -rf "$OUT"
@@ -125,7 +126,7 @@ print(f"run ID           {train['run_id']}")
 print(f"experiment       {train['experiment_name']}")
 print(f"adapter          {train['registered_version']}")
 print(f"config_hash      {train['config_hash']}")
-print(f"validation loss  {metrics['initial_val_loss']:.6f} before, {metrics['final_val_loss']:.6f} after")
+print(f"validation loss  {metrics['initial_val_loss']:.6f} before, {metrics['val_loss']:.6f} after")
 print(f"CKA with the frozen encoder: output {cka['output']:.4f}, lowest {cka[lowest]:.4f} ({lowest})")
 for name, points in probes["step_series"].items():
     if name in ("probe/cka/output", "probe/procrustes_relative/output"):
