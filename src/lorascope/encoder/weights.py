@@ -30,6 +30,12 @@ def config_from_dict(values: Mapping[str, Any]) -> EncoderConfig:
     return EncoderConfig(**{**values, "input": InputConfig(**settings)})
 
 
+def list_modalities(path: WeightsPath) -> list[str]:
+    """The modalities that a weights file has an input layer for."""
+    with np.load(path) as file:
+        return sorted(json.loads(str(file["__config__"]))["modalities"])
+
+
 def load_config(
     path: WeightsPath, modality: str, overrides: Mapping[str, Any] | None = None
 ) -> EncoderConfig:
