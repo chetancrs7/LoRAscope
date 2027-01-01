@@ -10,7 +10,7 @@ CONDITION ?= eeg_oddball
 ARGS ?=
 
 .PHONY: lint format test test-all test-gpu parity clean env-info check-env \
-	config-check train train-smoke \
+	config-check train train-smoke probe \
 	data-download data-preprocess data-split data-tensorize data-manifest data-all data-check
 
 lint: check-env
@@ -56,6 +56,13 @@ train: check-env
 
 train-smoke: check-env
 	TF_DETERMINISTIC_OPS=1 $(PYTHON) -m lorascope.training.train -c configs/train/smoke.yaml $(ARGS)
+
+# Compare the encoder with and without an adapter (docs/probes.md). ADAPTER is a folder or an
+# MLflow address, and defaults to the newest registered adapter of the condition.
+ADAPTER ?= models:/lorascope-$(CONDITION)@newest
+
+probe: check-env
+	@$(PYTHON) -m lorascope.probes.run --adapter $(ADAPTER) --condition $(CONDITION) $(ARGS)
 
 clean: check-env
 	rm -rf build dist htmlcov .coverage .coverage.* .pytest_cache .mypy_cache .ruff_cache .hypothesis
