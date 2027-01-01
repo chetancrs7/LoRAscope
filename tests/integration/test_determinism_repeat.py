@@ -15,7 +15,7 @@ from tests.training_tools import (
     subprocess_environment,
 )
 
-pytestmark = [pytest.mark.unit, pytest.mark.slow, pytest.mark.gpu]
+pytestmark = [pytest.mark.integration, pytest.mark.slow, pytest.mark.gpu]
 
 # The operations in use all have deterministic GPU versions, so no tolerance is needed for the
 # GPU. The values below are compared exactly, which is stricter than this limit.

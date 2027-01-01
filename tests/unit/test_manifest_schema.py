@@ -1,4 +1,4 @@
-"""``data/manifest.json`` has the documented form and describes the files that exist."""
+"""Which manifests are valid. The one of the real corpus is checked in test_corpus.py."""
 
 import copy
 import json
@@ -7,36 +7,9 @@ import pytest
 from pydantic import ValidationError
 
 from lorascope.data import CorpusManifest, validate_files
-from lorascope.data.config import SPLITS
 from tests import data_tools
 
 pytestmark = pytest.mark.unit
-
-
-def test_manifest_describes_every_condition():
-    manifest = data_tools.corpus()
-    assert {condition.name for condition in manifest.conditions} == set(data_tools.CONFIGS)
-    for condition in manifest.conditions:
-        assert all(condition.splits[split].num_windows > 0 for split in SPLITS)
-        assert sum(part.num_windows for part in condition.splits.values()) == condition.num_windows
-
-
-def test_files_exist_and_are_the_described_ones():
-    validate_files(data_tools.corpus(), data_tools.ROOT)
-
-
-@pytest.mark.parametrize("name", data_tools.CONFIGS)
-def test_manifest_repeats_the_configuration(name):
-    settings = data_tools.config_of(name).model_dump(mode="json")
-    entry = data_tools.described(name).model_dump(mode="json")
-    same = ("dataset_id", "dataset_version", "licence", "modality", "population", "subjects")
-    for key in (*same, "sampling_rate", "window_len_sec", "windows", "preprocessing"):
-        assert entry[key] == settings[key], key
-    assert entry["split_settings"] == settings["split"]
-    assert entry["task"] == settings["include_tasks"]
-
-
-# The rest needs no data.
 
 
 def test_small_manifest_is_valid():

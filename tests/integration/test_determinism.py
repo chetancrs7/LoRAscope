@@ -8,7 +8,7 @@ from lorascope.data import preprocess_condition, tensorize_condition
 from lorascope.data.manifest import file_sha256
 from tests import data_tools
 
-pytestmark = pytest.mark.unit
+pytestmark = pytest.mark.integration
 
 
 def hashes(folder):

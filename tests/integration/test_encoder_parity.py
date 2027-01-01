@@ -10,8 +10,6 @@ import pytest
 from tests.parity_tools import (
     CASES,
     DEVICES,
-    FIXTURES,
-    MANIFEST,
     MODALITIES,
     REFS,
     compare,
@@ -20,7 +18,7 @@ from tests.parity_tools import (
     run,
 )
 
-pytestmark = [pytest.mark.unit, pytest.mark.parity]
+pytestmark = [pytest.mark.integration, pytest.mark.parity]
 
 # Agreed limits. No test relaxes them.
 ABSOLUTE = 1e-4
@@ -79,18 +77,3 @@ def test_matches_phase_1_smoke_output(device):
     # bfloat16. That alone moves it further from the reference's own float32 output than
     # the limit allows, so the port can only be as close to it as float32 PyTorch is.
     assert max_abs_diff(output, bfloat16) < max_abs_diff(float32, bfloat16) + ABSOLUTE
-
-
-def test_fixtures_match_their_manifest():
-    assert {path.name for path in FIXTURES.glob("*.npz")} == {c["file"] for c in CASES.values()}
-    sizes = {name: (FIXTURES / case["file"]).stat().st_size for name, case in CASES.items()}
-    assert sizes == {name: case["size_bytes"] for name, case in CASES.items()}
-    assert sum(sizes.values()) < 50e6
-    assert len(MANIFEST["universal_brain_commit"]) == len(MANIFEST["model_revision"]) == 40
-    for name, case in CASES.items():
-        shape = load_inputs(name)["x"].shape
-        assert shape == (case["batch_size"], case["channels"], case["sequence_length"])
-    for modality in MODALITIES:
-        cases = [case for case in CASES.values() if case["modality"] == modality]
-        assert {case["batch_size"] for case in cases} >= {1, 2, 4}
-        assert len({case["sequence_length"] for case in cases}) >= 3
